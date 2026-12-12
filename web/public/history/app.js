@@ -85,26 +85,89 @@ function render() {
   const optionsMarkup = `<option value="">すべてのチーム</option>${allTeams.map((team) => `<option value="${escapeHtml(team)}">${escapeHtml(team)}</option>`).join("")}`;
   if ($("team-filter").dataset.options !== optionsKey) { $("team-filter").innerHTML = optionsMarkup; $("team-filter").value = selected; $("team-filter").dataset.options = optionsKey; }
   if ($("stats-team").dataset.options !== optionsKey) { $("stats-team").innerHTML = `<option value="">チームを選択</option>${allTeams.map((team) => `<option value="${escapeHtml(team)}">${escapeHtml(team)}</option>`).join("")}`; $("stats-team").value = statsTeam; $("stats-team").dataset.options = optionsKey; }
-  renderStats(matches, statsTeam ? [statsTeam] : []); renderHistory(filtered);
+  renderStats(matches, $("stats-team").value); renderHistory(filtered);
 }
-function renderStats(matches, teams) {
-  const metrics = $("selected-team-stats");
-  const rows = $("stats-team").value ? teams.map((team) => {
-    const related = matches.filter((row) => rowValue(row, "チームA") === team || rowValue(row, "チームB") === team);
-    const wins = related.filter((row) => rowValue(row, "マッチ勝者") === team || rowValue(row, "総合勝者") === team).length;
-    const draws = related.filter((row) => rowValue(row, "マッチ勝者") === "引き分け" || rowValue(row, "総合勝者") === "引き分け").length;
-    const losses = Math.max(0, related.length - wins - draws);
-    const purple = related.reduce((sum, row) => sum + (rowValue(row, "チームA") === team ? number(rowValue(row, "チームA紫")) : number(rowValue(row, "チームB紫"))), 0);
-    const totalPurple = related.reduce((sum, row) => sum + number(rowValue(row, "チームA紫")) + number(rowValue(row, "チームB紫")), 0);
-    const purpleRate = totalPurple ? `${(purple / totalPurple * 100).toFixed(1)}%` : "0.0%";
-    const purpleFreeMatches = related.filter((row) => number(rowValue(row, rowValue(row, "チームA") === team ? "チームA紫" : "チームB紫")) === 0).length;
-    const purpleFreeRate = related.length ? `${(purpleFreeMatches / related.length * 100).toFixed(1)}%` : "0.0%";
-    const violations = related.reduce((sum, row) => sum + (rowValue(row, "チームA") === team ? number(rowValue(row, "チームA違反数")) : number(rowValue(row, "チームB違反数"))), 0);
-    const rate = related.length ? `${(wins / related.length * 100).toFixed(1)}%` : "0.0%";
-    return { team, related, wins, draws, losses, purpleRate, purpleFreeMatches, purpleFreeRate, violations, rate };
-  }) : [];
-  const selected = $("stats-team").value ? rows[0] : null;
-  metrics.innerHTML = selected ? [["マッチ数", selected.related.length], ["勝敗", `${selected.wins}勝 ${selected.losses}敗 ${selected.draws}分`], ["勝率", selected.rate], ["紫取得率", selected.purpleRate], ["紫が自陣にない試合数", selected.purpleFreeMatches], ["紫が自陣にない確率", selected.purpleFreeRate], ["違反数", selected.violations]].map(([label, value]) => `<article class="stat-card"><span>${label}</span><strong>${value}</strong></article>`).join("") : "";
+const metrics = [
+  ["count", "マッチ数"], ["results", "勝敗"], ["rate", "勝率"],
+  ["purpleRate", "紫取得率"], ["free", "紫が自陣にない試合数"],
+  ["freeRate", "紫が自陣にない確率"], ["violations", "違反数"]
+];
+let activeMetric = "results";
+
+function summarize(matches, team) {
+  let wins = 0, draws = 0, purple = 0, totalPurple = 0, free = 0, violations = 0;
+  for (const row of matches) {
+    const side = rowValue(row, "チームA") === team ? "チームA" : "チームB";
+    const winner = rowValue(row, "マッチ勝者") || rowValue(row, "総合勝者");
+    if (winner === team) wins++;
+    else if (winner === "引き分け") draws++;
+    const ownPurple = number(rowValue(row, side + "紫"));
+    purple += ownPurple;
+    totalPurple += number(rowValue(row, "チームA紫")) + number(rowValue(row, "チームB紫"));
+    if (!ownPurple) free++;
+    violations += number(rowValue(row, side + "違反数"));
+  }
+  const count = matches.length;
+  const percent = (value, total) => total ? value / total * 100 : 0;
+  return { count, results: [wins, count - wins - draws, draws], rate: percent(wins, count),
+    purpleRate: percent(purple, totalPurple), free, freeRate: percent(free, count), violations };
+}
+
+function metricValue(key, value) {
+  if (key === "results") return `${value[0]}勝 ${value[1]}敗 ${value[2]}分`;
+  return /rate$/i.test(key) ? value.toFixed(1) + "%" : value;
+}
+
+function renderStats(matches, team) {
+  const cards = $("selected-team-stats");
+  const chart = $("team-chart");
+  cards.replaceChildren();
+  chart.classList.toggle("hidden", !team);
+  $("chart-bars").replaceChildren();
+  $("chart-group").onchange = null;
+  if (!team) return;
+  const related = matches.filter(row => rowValue(row, "チームA") === team || rowValue(row, "チームB") === team);
+  const totals = summarize(related, team);
+  function draw() {
+    const byDay = $("chart-group").value === "day";
+    const groups = new Map();
+    for (const row of related) {
+      const time = dateValue(rowValue(row, "日時"));
+      const opponent = rowValue(row, "チームA") === team ? "チームB" : "チームA";
+      const label = byDay ? (time ? new Date(time).toLocaleDateString("sv-SE") : "日付不明")
+        : text(rowValue(row, opponent)) || "相手不明";
+      if (!groups.has(label)) groups.set(label, []);
+      groups.get(label).push(row);
+    }
+    const entries = [...groups].sort(([a], [b]) => a.localeCompare(b, "ja", { numeric: true }))
+      .map(([label, group]) => [label, summarize(group, team)]);
+    const stacked = activeMetric === "results";
+    const max = /rate$/i.test(activeMetric) ? 100 : entries.reduce((n, [, stats]) =>
+      Math.max(n, stacked ? stats.count : stats[activeMetric]), 1);
+    $("chart-title").textContent = metrics.find(([key]) => key === activeMetric)[1];
+    $("chart-legend").classList.toggle("hidden", !stacked || !entries.length);
+    $("chart-bars").innerHTML = entries.map(([label, stats]) => {
+      const value = stats[activeMetric];
+      const segments = (stacked ? value : [value]).map(n => `<i style="width:${n / max * 100}%"></i>`).join("");
+      return `<div class="chart-row"><span>${escapeHtml(label)}</span>
+        <div class="chart-track" aria-hidden="true">${segments}</div>
+        <b>${metricValue(activeMetric, value)}</b></div>`;
+    }).join("") || '<p class="muted">この期間にマッチはありません。</p>';
+    $("chart-bars").scrollTop = 0;
+    for (const card of cards.children) card.setAttribute("aria-pressed", card.dataset.key === activeMetric);
+  }
+  for (const [key, label] of metrics) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "stat-card";
+    card.dataset.key = key;
+    card.setAttribute("aria-controls", "team-chart");
+    card.innerHTML = `<span>${label}</span><strong>${metricValue(key, totals[key])}</strong>`;
+    card.onclick = () => { activeMetric = key; draw(); };
+    cards.append(card);
+  }
+  $("chart-group").onchange = draw;
+  draw();
 }
 function renderHistory(filtered) {
   const team = $("team-filter").value; const result = $("result-filter").value; const kind = $("kind-filter").value;
@@ -120,7 +183,23 @@ function openAnimationSettings() { syncAnimationSettingsForm(); $("animation-set
 function saveAnimationSettings(event) { event.preventDefault(); animationSettings = animationSettingsFromForm(); localStorage.setItem(animationSettingsStorageKey, JSON.stringify(animationSettings)); schedulePeriodicGlitch(); $("animation-settings-status").textContent = animationSettings.enabled ? `${animationSettings.intervalMinutes}分間隔で保存しました。` : "グリッチ演出を無効にしました。"; window.setTimeout(() => $("animation-settings-dialog").close(), 450); }
 async function login(event) { event.preventDefault(); const password = normalizedPassword($("password").value); const account = managedAccounts[password]; if (!account) { $("login-status").textContent = "管理者パスワードを確認してください。"; return; } let apiKey = text($("api-key").value); if (!apiKey) { try { const saved = JSON.parse(localStorage.getItem("tennis-assist-admin-v1") || "{}"); apiKey = text(saved.apiKey); } catch { apiKey = ""; } } if (!apiKey) apiKey = password === "shukugawa" ? "GAS" : password; if ($("remember-login").checked) localStorage.setItem(loginStorageKey, JSON.stringify({ remember: true, password, apiKey })); else localStorage.removeItem(loginStorageKey); session = { account, apiKey, columns: [] }; const restored = $("remember-login").checked && restoreHistoryCache(account); if (restored) { showLoggedInView(account); refreshCachedHistoryInBackground(); return; } $("login-status").textContent = "履歴を読み込んでいます..."; try { await loadHistory(); showLoggedInView(account); } catch (error) { session = null; $("login-status").textContent = `${error.message}。APIキーを入力して再試行してください。`; } }
 function logout() { session = null; rows = []; $("account-label").classList.add("hidden"); $("logout").classList.add("hidden"); showPublicPane("login-panel"); }
-$("login-form").addEventListener("submit", login); $("login-form").addEventListener("keydown", (event) => { if (event.key !== "Enter" || event.isComposing) return; event.preventDefault(); $("login-form").requestSubmit(); }); $("logout").addEventListener("click", logout); $("refresh").addEventListener("click", async () => { playTextGlitch($("viewer")); try { $("history-status").textContent = "再読み込み中..."; await loadHistory(); } catch (error) { $("history-status").textContent = error.message; } }); ["period", "date-from", "date-to", "stats-team", "team-filter", "result-filter", "kind-filter", "sort-filter"].forEach((id) => $(id).addEventListener("change", () => { render(); if (id === "kind-filter") playTextGlitch($("viewer")); }));
+function setCredentialVisibility(button, visible) {
+  const field = $(button.getAttribute("aria-controls"));
+  field.type = visible ? "text" : "password";
+  button.setAttribute("aria-pressed", String(visible));
+}
+
+const visibilityButtons = document.querySelectorAll(".visibility-toggle");
+for (const button of visibilityButtons) {
+  button.addEventListener("click", () => {
+    setCredentialVisibility(button, button.getAttribute("aria-pressed") !== "true");
+  });
+}
+$("login-form").addEventListener("submit", () => {
+  for (const button of visibilityButtons) setCredentialVisibility(button, false);
+});
+
+$("login-form").addEventListener("submit", login); $("login-form").addEventListener("keydown", (event) => { if (event.key !== "Enter" || event.isComposing || event.target.tagName !== "INPUT") return; event.preventDefault(); $("login-form").requestSubmit(); }); $("logout").addEventListener("click", logout); $("refresh").addEventListener("click", async () => { playTextGlitch($("viewer")); try { $("history-status").textContent = "再読み込み中..."; await loadHistory(); } catch (error) { $("history-status").textContent = error.message; } }); ["period", "date-from", "date-to", "stats-team", "team-filter", "result-filter", "kind-filter", "sort-filter"].forEach((id) => $(id).addEventListener("change", () => { render(); if (id === "kind-filter") playTextGlitch($("viewer")); }));
 $("public-login-tab").addEventListener("click", () => showPublicPane("login-panel", true)); $("public-links-tab").addEventListener("click", () => showPublicPane("public-links")); $("public-rules-tab").addEventListener("click", () => showPublicPane("public-rules")); $("animation-settings-open").addEventListener("click", openAnimationSettings); $("animation-settings-close").addEventListener("click", () => $("animation-settings-dialog").close()); $("animation-settings-form").addEventListener("submit", saveAnimationSettings); $("glitch-enabled").addEventListener("change", () => setAnimationControlsDisabled(!$("glitch-enabled").checked)); $("glitch-preview").addEventListener("click", () => { const savedSettings = animationSettings; animationSettings = { ...animationSettingsFromForm(), enabled: true }; playTextGlitch($("animation-settings-dialog"), true); animationSettings = savedSettings; }); document.querySelectorAll("[data-rule-pdf-src]").forEach((link) => link.addEventListener("click", (event) => { const source = link.dataset.rulePdfSrc; if (!source) return; event.preventDefault(); currentRulePdfExternalUrl = link.href; loadRulePdf(source); })); $("rule-pdf-reload").addEventListener("click", () => loadRulePdf($("rule-pdf-frame").dataset.loadedSrc || $("rule-pdf-frame").dataset.src, true)); $("rule-pdf-open").addEventListener("click", () => window.open(currentRulePdfExternalUrl, "_blank", "noopener")); $("rule-pdf-fullscreen").addEventListener("click", async () => { try { await $("rule-pdf-viewer").requestFullscreen(); } catch { window.open(currentRulePdfExternalUrl, "_blank", "noopener"); } }); $("rule-search-button").addEventListener("click", () => { const query = $("rule-search").value.trim(); if (query) { currentRulePdfExternalUrl = "https://drive.google.com/file/d/1JMmggxMfSWABUcA5sbM9U3qffb-ZMb2U/view?usp=sharing"; loadRulePdf(`https://drive.google.com/file/d/1JMmggxMfSWABUcA5sbM9U3qffb-ZMb2U/preview#search=${encodeURIComponent(query)}`, true); } }); window.addEventListener("offline", () => { if (!$("rule-pdf-viewer").classList.contains("is-loading")) return; ++rulePdfRequestId; window.clearTimeout(rulePdfLoadTimer); window.clearTimeout(rulePdfStartTimer); setRulePdfState("is-offline", "インターネット接続がありません", "接続が戻ると自動的に再読み込みします。"); }); window.addEventListener("online", () => { if (!$("public-rules").classList.contains("hidden") && $("rule-pdf-viewer").classList.contains("is-offline")) loadRulePdf($("rule-pdf-frame").dataset.loadedSrc || $("rule-pdf-frame").dataset.src, true); }); renderPublicLinks();
 $("public-links-tab").addEventListener("click", () => playTextGlitch($("public-links")));
 $("public-rules-tab").addEventListener("click", () => playTextGlitch(document.querySelector("#public-rules .section-heading")));

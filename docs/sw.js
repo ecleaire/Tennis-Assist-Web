@@ -1,4 +1,4 @@
-const CACHE_NAME = "tennis-assist-web-edd1ec85b35a";
+const CACHE_NAME = "tennis-assist-web-2d8d259a0072";
 const CORE = [
   "./",
   "./index.html",

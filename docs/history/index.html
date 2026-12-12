@@ -38,8 +38,32 @@
         <h2>管理アカウントでログイン</h2>
         <p class="muted">このページでは、対戦履歴と統計だけを確認できます。試合の編集・送信・設定変更はできません。</p>
         <form id="login-form" class="login-form">
-          <label>管理者パスワード<input id="password" type="password" autocomplete="current-password" required /></label>
-          <label>APIキー <span class="optional">（メインアプリで保存済みなら空欄可）</span><input id="api-key" type="password" autocomplete="off" /></label>
+          <div class="credential-field">
+            <label for="password">管理者パスワード</label>
+            <div class="credential-input">
+              <input id="password" type="password" autocomplete="current-password" required />
+              <button class="visibility-toggle" type="button" aria-controls="password" aria-label="管理者パスワードを表示" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                  <path d="M2 12Q6 4.5 12 4.5T22 12Q18 19.5 12 19.5T2 12Z"/>
+                  <circle cx="12" cy="12" r="3.2"/>
+                  <path class="eye-slash" d="M3 3L21 21"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="credential-field">
+            <label for="api-key">APIキー <span class="optional">（メインアプリで保存済みなら空欄可）</span></label>
+            <div class="credential-input">
+              <input id="api-key" type="password" autocomplete="off" />
+              <button class="visibility-toggle" type="button" aria-controls="api-key" aria-label="APIキーを表示" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                  <path d="M2 12Q6 4.5 12 4.5T22 12Q18 19.5 12 19.5T2 12Z"/>
+                  <circle cx="12" cy="12" r="3.2"/>
+                  <path class="eye-slash" d="M3 3L21 21"/>
+                </svg>
+              </button>
+            </div>
+          </div>
           <label class="remember-login"><input id="remember-login" type="checkbox" /> この端末にログイン情報を保存する</label>
           <button class="button primary" type="submit">ログインして履歴を読み込む</button>
         </form>
@@ -88,6 +112,14 @@
           <div class="section-heading"><div><p class="eyebrow">TEAM STATISTICS</p><h2>チーム別統計</h2></div></div>
           <div class="filter-row"><label>チーム<select id="stats-team"><option value="">チームを選択</option></select></label><label>集計期間<select id="period"><option value="all">すべて</option><option value="today">今日</option><option value="yesterday">昨日</option><option value="day-before-yesterday">一昨日</option><option value="week">1週間</option><option value="month">1か月</option></select></label><label>開始日<input id="date-from" type="date" /></label><label>終了日<input id="date-to" type="date" /></label></div>
           <div id="selected-team-stats" class="stats-grid team-metrics" aria-live="polite"></div>
+          <section id="team-chart" class="hidden" aria-label="チーム別グラフ">
+            <div class="chart-header">
+              <div><p class="eyebrow">カードを選んでグラフを切替</p><h3 id="chart-title" aria-live="polite"></h3></div>
+              <select id="chart-group" aria-label="グラフの集計単位"><option value="day">日別</option><option value="opponent">対戦相手別</option></select>
+            </div>
+            <div id="chart-legend"><span>勝ち</span><span>負け</span><span>引き分け</span></div>
+            <div id="chart-bars" tabindex="0" role="region" aria-labelledby="chart-title"></div>
+          </section>
         </section>
 
         <section class="panel section-card">
