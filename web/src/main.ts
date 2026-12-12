@@ -272,8 +272,10 @@ const featureScopes = {
 } as const;
 
 const deviceRoleOptions: DeviceRole[] = ["", "Aコート用", "Bコート用", "Cコート用", "Dコート用", "Eコート用", "Fコート用", "Gコート用", "Hコート用", "本部用", "予備端末"];
-const adminStorageKey = "tennis-assist-admin-v1";
-const adminSessionStorageKey = "tennis-assist-admin-session-v1";
+const season2027 = location.pathname.split("/").includes("2027");
+const seasonKey = (key: string): string => season2027 ? key + "-2027" : key;
+const adminStorageKey = seasonKey("tennis-assist-admin-v1");
+const adminSessionStorageKey = seasonKey("tennis-assist-admin-session-v1");
 
 type AdminSessionState = {
   active: boolean;
@@ -802,6 +804,12 @@ async function ensureGasSuccess(response: Response): Promise<GasResponse> {
 }
 
 async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = gasReadTimeoutMs): Promise<Response> {
+  if (season2027) {
+    const url = new URL(input instanceof Request ? input.url : input, location.href);
+    if (managedGasUrls.has(url.origin + url.pathname.replace(/\/+$/, ""))) {
+      throw new Error("2026年用の接続先です。2027年用のGAS URLを設定してください。");
+    }
+  }
   const controller = new AbortController();
   const externalSignal = init.signal;
   const abortFromExternal = (): void => controller.abort(externalSignal?.reason);
@@ -2043,10 +2051,10 @@ class BallController {
 }
 
 class RecordsController {
-  private readonly storageKey = "tennis-assist-records-v1";
-  private readonly progressStorageKey = `tennis-assist-series-progress-v1-${currentAppVariant().id}`;
-  private readonly teamStorageKey = "tennis-assist-teams-v1";
-  private readonly courtCountStorageKey = "tennis-assist-court-count-v1";
+  private readonly storageKey = seasonKey("tennis-assist-records-v1");
+  private readonly progressStorageKey = seasonKey(`tennis-assist-series-progress-v1-${currentAppVariant().id}`);
+  private readonly teamStorageKey = seasonKey("tennis-assist-teams-v1");
+  private readonly courtCountStorageKey = seasonKey("tennis-assist-court-count-v1");
   private records: MatchRecord[] = [];
   private series: Series | null = null;
   private editing = 0;
@@ -4340,22 +4348,22 @@ class ContentController {
     const sections = [
       { title: "WRO 全国 国際ホームページ", links: [["WRO Japan", LINKS.wroJapan], ["WRO 国際", LINKS.wroInternational]] },
       { title: "WRO 公認予選会", links: [["WRO兵庫", LINKS.wroHyogo], ["WRO東京", LINKS.wroTokyo], ["WRO三重", LINKS.wroMie], ["WRO奈良", LINKS.wroNara]] },
-      { title: "ルール関連", links: [["Japan決勝大会ルール", LINKS.japanFinalRule], ["世界大会ルール", LINKS.worldRules], ["Q&A", LINKS.officialQa], ["Google翻訳", LINKS.googleRules], ["DeepL翻訳", LINKS.deeplRules]] },
+      { title: season2027 ? "ルール関連（2026年版・参考）" : "ルール関連", links: [["Japan決勝大会ルール", LINKS.japanFinalRule], ["世界大会ルール", LINKS.worldRules], ["Q&A", LINKS.officialQa], ["Google翻訳", LINKS.googleRules], ["DeepL翻訳", LINKS.deeplRules]] },
       { title: "その他", links: [["YouTube関連動画", LINKS.youtube], ["GitHubリポジトリ", "https://github.com/ecleaire/Tennis-Assist-Web.git"], ...(secret ? [["旧テニスタイマー", LINKS.legacyTimer], ["旧 litlink", LINKS.legacyLitlink]] : [])] },
     ];
     const publicUrls = `
       <article class="link-section public-url-section">
         <h3>公開URL QRコード</h3>
         <div class="public-url-grid">
-          <a class="public-url-card" target="_blank" rel="noopener" href="https://ecleaire.github.io/Tennis-Assist-Web/">
+          <a class="public-url-card" target="_blank" rel="noopener" href="https://ecleaire.github.io/Tennis-Assist-Web/${season2027 ? "2027/" : ""}">
             <img src="./assets/qr-judge.png" alt="大会 審判用 公開URL QRコード" loading="lazy">
             <strong>大会 審判用</strong>
-            <span>https://ecleaire.github.io/Tennis-Assist-Web/</span>
+            <span>https://ecleaire.github.io/Tennis-Assist-Web/${season2027 ? "2027/" : ""}</span>
           </a>
-          <a class="public-url-card" target="_blank" rel="noopener" href="https://ecleaire.github.io/Tennis-Assist-Web/general/">
+          <a class="public-url-card" target="_blank" rel="noopener" href="https://ecleaire.github.io/Tennis-Assist-Web/${season2027 ? "2027/" : ""}general/">
             <img src="./assets/qr-general.png" alt="選手 練習用 general 公開URL QRコード" loading="lazy">
             <strong>選手 練習用 / general</strong>
-            <span>https://ecleaire.github.io/Tennis-Assist-Web/general/</span>
+            <span>https://ecleaire.github.io/Tennis-Assist-Web/${season2027 ? "2027/" : ""}general/</span>
           </a>
         </div>
       </article>
@@ -4619,7 +4627,7 @@ class QrScanner {
 class AdminController {
   private static readonly storageKey = adminStorageKey;
   private static readonly sessionStorageKey = adminSessionStorageKey;
-  private static readonly timerSettingStorageKey = "tennis-assist-timer-setting-v1";
+  private static readonly timerSettingStorageKey = seasonKey("tennis-assist-timer-setting-v1");
   private static readonly gateHash = "31749b1d44f155c116ce285a185146310ce0cd131f77cc1e4e1546d97feef275";
   private static readonly plainPasswords = new Set(["rsam", "gas", "wrorsam", "judge", "train", "practice", "hyogo", "mie", "mie_judge", "nara", "shukugawa"]);
   private mode: AdminMode = "standard";
@@ -4877,7 +4885,7 @@ class AdminController {
   private openAdminSettingsForKey(normalizedPassword: string, persistSession: boolean): void {
     this.mode = AdminController.modeForPassword(normalizedPassword);
     if (persistSession) this.persistAdminSession(normalizedPassword);
-    const shouldAutoConnect = this.mode === "hyogo" || this.mode === "shukugawa";
+    const shouldAutoConnect = !season2027 && (this.mode === "hyogo" || this.mode === "shukugawa");
     el("admin-login-context").textContent = shouldAutoConnect
       ? `${this.adminContextLabel(normalizedPassword)}でログイン中。GAS接続と設定読込を自動実行しています。`
       : `${this.adminContextLabel(normalizedPassword)}でログイン中。APIキーを入力し、「接続・設定読込」を押してください。`;
@@ -4912,6 +4920,11 @@ class AdminController {
   }
 
   private applyManagedGasUrl(password: string, forceManaged = false): boolean {
+    if (season2027) {
+      el<HTMLDetailsElement>("gas-url-details").open = !AdminController.settings().gasUrl;
+      el("gas-status").textContent = "2027年用のGAS URLとAPIキーを使用してください。";
+      return true;
+    }
     const config = managedGasUrlsByPassword.get(AdminController.normalizeAdminPassword(password));
     if (!config) return false;
     const gasUrl = config.url;
@@ -5542,7 +5555,7 @@ class AdminController {
   }
 
   private activeManagedConfig(gasUrl = el<HTMLInputElement>("gas-url").value.trim()): ManagedGasConfig | null {
-    if (!gasUrl) return null;
+    if (season2027 || !gasUrl) return null;
     return Array.from(managedGasUrlsByPassword.values()).find((config) => config.url === gasUrl) ?? null;
   }
 
@@ -5632,7 +5645,7 @@ class Application {
   private homeSyncNoticeTimer = 0;
   private homeUnsentAlertTimer = 0;
   private operationStep: "home" | "team" | "draw" | "between" | "finished" = "home";
-  private readonly pausedOperationStorageKey = `tennis-assist-paused-operation-v1-${this.variant.id}`;
+  private readonly pausedOperationStorageKey = seasonKey(`tennis-assist-paused-operation-v1-${this.variant.id}`);
   private pausedOperationPanelTimer = 0;
   private pausedOperationPanelSeriesId = "";
   private pausedOperationPanelAutoHidden = false;
@@ -6078,7 +6091,7 @@ class Application {
     window.addEventListener("online", () => this.updateHomeSyncAlert());
     window.addEventListener("offline", () => this.updateHomeSyncAlert());
     window.addEventListener("storage", (event) => {
-      if (event.key === "tennis-assist-records-v1" || event.key === "tennis-assist-admin-v1") this.updateHomeSyncAlert();
+      if (event.key === seasonKey("tennis-assist-records-v1") || event.key === seasonKey("tennis-assist-admin-v1")) this.updateHomeSyncAlert();
     });
     document.addEventListener("series-match-edit", () => {
       if (!this.operationActive) return;

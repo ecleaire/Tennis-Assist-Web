@@ -7604,3 +7604,27 @@ html.phone-portrait body.operation-timer-active.compact .controls .button {
     gap: clamp(13px, 1.8vh, 18px);
   }
 }
+
+.season-picker {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  margin-top: 6px;
+  background: #081529;
+  border: 1px solid #425572;
+  border-radius: 11px;
+  vertical-align: middle;
+}
+.season-picker a {
+  display: grid;
+  place-items: center;
+  min-width: 50px;
+  min-height: 32px;
+  padding: 0 5px;
+  font: 700 14px/1.1 system-ui, sans-serif;
+  color: #ccdaf1;
+  text-decoration: none;
+  border-radius: 7px;
+}
+.season-picker a[aria-current] { background: #7de3d0; color: #082131; }
+.season-picker a:hover, .season-picker a:focus-visible { outline: 2px solid #80d9ff; }

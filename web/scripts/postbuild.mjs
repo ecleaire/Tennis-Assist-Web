@@ -115,10 +115,14 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
   if (event.request.mode === "navigate") {
     event.respondWith(
-      fetchNavigationWithTimeout(event.request).then((response) => {
-        if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put("./", response.clone()));
+      fetchNavigationWithTimeout(event.request).then(async (response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          await caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        }
         return response;
-      }).catch(async () => (await caches.match("./")) || caches.match("./index.html")),
+      }).catch(async () => (await caches.match(event.request, { ignoreSearch: true })) ||
+        (await caches.match(new URL("index.html", url))) || Response.error()),
     );
     return;
   }
@@ -134,7 +138,10 @@ self.addEventListener("fetch", (event) => {
         path.endsWith(".png") ||
         path.endsWith(".svg")
       );
-      if (shouldRuntimeCache) caches.open(CACHE_NAME).then((cache) => cache.put(event.request, response.clone()));
+      if (shouldRuntimeCache) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+      }
       return response;
     }).catch(() => cached)),
   );
@@ -144,6 +151,37 @@ self.addEventListener("fetch", (event) => {
   await writeFile(new URL("sw.js", root), sw);
 }
 
+// Keep distinct install paths and offline caches while sharing the application source.
+async function buildNextSeason() {
+  const root = new URL("2027/", docsRoot);
+  await mkdir(root, { recursive: true });
+  for (const path of ["assets", "data", "general", "history", "assist_icon_512.png", "favicon.svg", "manifest.webmanifest", "index.html"]) {
+    await cp(new URL(path, docsRoot), new URL(path, root), { recursive: true });
+  }
+  for (const section of ["", "general/", "history/"]) {
+    const page = new URL(section + "index.html", root);
+    const back = section ? "../../" + section : "../";
+    const html = (await readFile(page, "utf8"))
+      .replace(/<a href="[^"]+" aria-current="page">2026<\/a>\s*<a href="[^"]+">2027<\/a>/,
+        `<a href="${back}">2026</a>\n            <a href="./" aria-current="page">2027</a>`)
+      .replace("WRO 2026 / DOUBLE TENNIS", "WRO 2027 / DOUBLE TENNIS")
+      .replace("<title>RoboSports Assist", "<title>RoboSports Assist 2027")
+      .replace("<h2>公式ルール</h2>", "<h2>公式ルール（2026年版・参考）</h2>")
+      .replace('<form id="login-form"', '<p class="muted"><a href="../" style="color:var(--accent)">2027版メインアプリ</a>で2027年用のGASに接続してからログインしてください。</p><form id="login-form"');
+    await writeFile(page, html);
+    if (section === "history/") continue;
+    await cp(new URL("./season-2027/", import.meta.url), new URL(section + "assets/", root), { recursive: true });
+    const manifest = new URL(section + "manifest.webmanifest", root);
+    const config = JSON.parse(await readFile(manifest, "utf8"));
+    config.name += " 2027";
+    config.short_name += " 2027";
+    await writeFile(manifest, JSON.stringify(config, null, 2) + "\n");
+  }
+  await writeServiceWorker(root, "tennis-assist-2027-web", [/^general\//]);
+  await writeServiceWorker(new URL("general/", root), "tennis-assist-2027-general");
+}
+
 await syncGeneralAssets();
-await writeServiceWorker(docsRoot, "tennis-assist-web", [/^general\//]);
+await buildNextSeason();
+await writeServiceWorker(docsRoot, "tennis-assist-web", [/^general\//, /^2027\//, /^(?:wro-)?countdown\//]);
 await writeServiceWorker(new URL("general/", docsRoot), "tennis-assist-general");

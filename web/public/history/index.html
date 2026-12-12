@@ -11,8 +11,8 @@
     <link rel="dns-prefetch" href="https://wro-association.org" />
     <link rel="preconnect" href="https://script.google.com" />
     <link rel="dns-prefetch" href="https://script.googleusercontent.com" />
-    <link rel="stylesheet" href="./style.css" />
-    <script src="./app.js" defer></script>
+    <link rel="stylesheet" href="./viewer-v2.css" />
+    <script src="./viewer-v2.js" defer></script>
   </head>
   <body>
     <main class="app-shell">
@@ -20,6 +20,10 @@
         <div>
           <p class="eyebrow">ROBOSPORTS ASSIST / ADMIN VIEWER</p>
           <h1>対戦履歴・統計</h1>
+          <div class="season-picker" role="group" aria-label="年度切り替え">
+            <a href="../history/" aria-current="page">2026</a>
+            <a href="../2027/history/">2027</a>
+          </div>
         </div>
         <div class="top-actions">
           <span id="account-label" class="account-label hidden"></span>
@@ -41,7 +45,7 @@
           <div class="credential-field">
             <label for="password">管理者パスワード</label>
             <div class="credential-input">
-              <input id="password" type="password" autocomplete="current-password" required />
+              <input id="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required />
               <button class="visibility-toggle" type="button" aria-controls="password" aria-label="管理者パスワードを表示" aria-pressed="false">
                 <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
                   <path d="M2 12Q6 4.5 12 4.5T22 12Q18 19.5 12 19.5T2 12Z"/>
@@ -54,7 +58,7 @@
           <div class="credential-field">
             <label for="api-key">APIキー <span class="optional">（メインアプリで保存済みなら空欄可）</span></label>
             <div class="credential-input">
-              <input id="api-key" type="password" autocomplete="off" />
+              <input id="api-key" type="password" autocapitalize="none" spellcheck="false" autocomplete="off" />
               <button class="visibility-toggle" type="button" aria-controls="api-key" aria-label="APIキーを表示" aria-pressed="false">
                 <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
                   <path d="M2 12Q6 4.5 12 4.5T22 12Q18 19.5 12 19.5T2 12Z"/>

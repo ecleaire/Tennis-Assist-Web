@@ -1,10 +1,10 @@
-const CACHE_NAME = "tennis-assist-web-2d8d259a0072";
+const CACHE_NAME = "tennis-assist-web-d1f0886b09e7";
 const CORE = [
   "./",
   "./index.html",
   "./assets/DSEG7Modern-Bold-B_JOyP8w.woff2",
-  "./assets/index-Dd_Qogs4.css",
-  "./assets/index-Dg0pgqXp.js",
+  "./assets/index-Cswsqb3A.js",
+  "./assets/index-ouIr3okB.css",
   "./assets/playfield-BvIRyTeo.jpg",
   "./favicon.svg",
   "./manifest.webmanifest"
@@ -19,9 +19,9 @@ const OPTIONAL = [
   "./data/news.json",
   "./data/rules_sections.json",
   "./data/team_list_example.csv",
-  "./history/app.js",
   "./history/index.html",
-  "./history/style.css",
+  "./history/viewer-v2.css",
+  "./history/viewer-v2.js",
   "./result-demo/app.js",
   "./result-demo/index.html",
   "./result-demo/style.css"
@@ -58,10 +58,14 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
   if (event.request.mode === "navigate") {
     event.respondWith(
-      fetchNavigationWithTimeout(event.request).then((response) => {
-        if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put("./", response.clone()));
+      fetchNavigationWithTimeout(event.request).then(async (response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          await caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        }
         return response;
-      }).catch(async () => (await caches.match("./")) || caches.match("./index.html")),
+      }).catch(async () => (await caches.match(event.request, { ignoreSearch: true })) ||
+        (await caches.match(new URL("index.html", url))) || Response.error()),
     );
     return;
   }
@@ -77,7 +81,10 @@ self.addEventListener("fetch", (event) => {
         path.endsWith(".png") ||
         path.endsWith(".svg")
       );
-      if (shouldRuntimeCache) caches.open(CACHE_NAME).then((cache) => cache.put(event.request, response.clone()));
+      if (shouldRuntimeCache) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+      }
       return response;
     }).catch(() => cached)),
   );

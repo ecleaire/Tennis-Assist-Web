@@ -88,13 +88,40 @@ label { display: grid; gap: 7px; color: #dce8fb; font-size: .9rem; font-weight: 
 }
 
 .credential-field { display: grid; gap: 7px; min-width: 0; }
-.credential-input { position: relative; }
+.credential-input { display: grid; grid-template-columns: minmax(0, 1fr); }
+.credential-input input, .credential-input .visibility-toggle { grid-area: 1 / 1; }
 .credential-input input { min-height: 46px; padding-right: 50px; }
 .credential-input input::-ms-reveal { display: none; }
 .visibility-toggle {
-  position: absolute; inset: 1px 1px 1px auto; width: 44px; display: grid; place-items: center;
+  position: relative; justify-self: end; align-self: center; height: 44px; margin-right: 1px; z-index: 1; touch-action: manipulation; width: 44px; display: grid; place-items: center;
   border: 0; border-radius: 9px; color: var(--muted); background: transparent; cursor: pointer;
 }
 .visibility-toggle:hover, .visibility-toggle[aria-pressed="true"] { color: var(--accent); background: #7de3d012; }
 .visibility-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 .visibility-toggle[aria-pressed="false"] .eye-slash { display: none; }
+
+.season-picker {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  margin-top: 6px;
+  background: #081529;
+  border: 1px solid #425572;
+  border-radius: 11px;
+  vertical-align: middle;
+}
+.season-picker a {
+  display: grid;
+  place-items: center;
+  min-width: 50px;
+  min-height: 32px;
+  padding: 0 5px;
+  font: 700 14px/1.1 system-ui, sans-serif;
+  color: #ccdaf1;
+  text-decoration: none;
+  border-radius: 7px;
+}
+.season-picker a[aria-current] { background: #7de3d0; color: #082131; }
+.season-picker a:hover, .season-picker a:focus-visible { outline: 2px solid #80d9ff; }
+
+.visibility-toggle svg { pointer-events: none; }

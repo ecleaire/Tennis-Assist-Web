@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#091329" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./assist_icon_512.png" />
+    <title>RoboSports Assist 2027</title>
+    <script type="module" crossorigin src="./assets/index-Cswsqb3A.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-ouIr3okB.css">
+  </head>
+  <body>
+    <main id="app">
+      <header id="app-header" class="panel app-header">
+        <div class="brand">
+          <p class="eyebrow">WRO 2027 / DOUBLE TENNIS</p>
+          <h1 id="title">RoboSports Assist</h1>
+          <div class="season-picker" role="group" aria-label="年度切り替え">
+            <a href="../">2026</a>
+            <a href="./" aria-current="page">2027</a>
+          </div>
+        </div>
+        <div class="header-navigation">
+          <button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="navigation">
+            <span class="menu-icon" aria-hidden="true">☰</span>
+            <span class="menu-text">Menu</span>
+            <strong id="current-mode-label">ホーム</strong>
+          </button>
+          <nav id="navigation" aria-label="機能メニュー">
+            <button class="nav active" data-screen="dashboard">ホーム</button>
+            <button class="nav venue-default-hidden" data-screen="timer" hidden>タイマー</button>
+            <button class="nav" data-screen="referee">審判タイマー</button>
+            <button class="nav venue-default-hidden" data-screen="balls" hidden>ボール配置</button>
+            <button class="nav" data-screen="records">試合記録</button>
+            <button class="nav venue-default-hidden" data-screen="rules" hidden>ルール</button>
+            <button class="nav venue-default-hidden" data-screen="links" hidden>リンク</button>
+          </nav>
+          <div class="secret-navigation">
+            <button id="development-nav" class="nav" data-screen="development">管理</button>
+            <button id="admin-exit" class="button admin-exit-button hidden">管理者表示を終了</button>
+          </div>
+        </div>
+      </header>
+      <div id="flow-status" class="panel flow-status hidden" aria-live="polite"></div>
+
+      <section id="screen-dashboard" class="screen active">
+        <div class="operation-shell">
+          <article id="operation-home" class="panel operation-step operation-home active">
+            <div id="paused-operation-panel" class="paused-operation-panel hidden">
+              <div>
+                <p class="eyebrow">INTERRUPTED MATCH</p>
+                <h2>中断した試合</h2>
+                <p id="paused-operation-summary" class="muted"></p>
+                <p class="paused-operation-hint">中断記録を保持したまま、下の「試合開始」から新しい試合も開始できます。</p>
+              </div>
+              <div class="paused-operation-actions">
+                <button id="paused-operation-resume" class="button primary" type="button">中断した試合を再開</button>
+                <button id="paused-operation-discard" class="button danger" type="button">中断記録を削除</button>
+              </div>
+            </div>
+            <button id="operation-prepare" class="button primary operation-prepare">試合開始</button>
+            <div id="home-operation-summary" class="home-operation-summary" aria-live="polite"></div>
+            <div id="home-risk-panel" class="home-risk-panel" aria-live="polite"></div>
+            <div id="home-sync-alert" class="home-sync-alert hidden" aria-live="polite"></div>
+          </article>
+
+          <article id="operation-team" class="panel operation-step operation-team">
+            <button class="button operation-back operation-return-trigger" data-operation-back data-operation-return-context="team" type="button"><span>戻る</span><small>1秒長押し</small></button>
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">MATCH SETUP</p>
+                <h2>チーム選択</h2>
+              </div>
+            </div>
+            <div class="operation-court-row">
+              <label>コート選択<select id="operation-court"></select></label>
+              <label class="operation-match-type-field">試合種別<select id="operation-match-type"></select></label>
+            </div>
+            <div class="operation-team-grid">
+              <label>左側チーム名<select id="operation-team-a"></select></label>
+              <label>右側チーム名<select id="operation-team-b"></select></label>
+            </div>
+            <div class="operation-actions end">
+              <button id="operation-team-ok" class="button primary">OK</button>
+            </div>
+            <p id="operation-team-status" class="muted"></p>
+          </article>
+
+          <article id="operation-draw" class="panel operation-step operation-draw">
+            <button class="button operation-back operation-return-trigger" data-operation-back data-operation-return-context="draw" type="button"><span>戻る</span><small>1秒長押し</small></button>
+            <div class="operation-draw-layout">
+              <div class="operation-draw-main">
+                <h2 id="operation-match-title" class="operation-match-title">【第1マッチ抽選】</h2>
+                <div id="operation-court-panel" class="operation-court-panel">
+                  <p>ボール配置</p>
+                  <div id="dashboard-court" class="court dashboard-court" aria-label="大会運営画面のボール配置"></div>
+                  <button id="operation-balls-fullscreen" class="button operation-court-fullscreen" type="button">ボール配置を全画面表示</button>
+                </div>
+              </div>
+              <aside class="operation-draw-side">
+                <output id="dashboard-time" class="digital dashboard-digital">00 : 00</output>
+                <button id="operation-ball-random" class="button primary operation-numbered">① ボール配置 抽選</button>
+                <button id="operation-time-random" class="button primary operation-numbered">② 試合時間 抽選</button>
+                <button id="operation-ready" class="button primary operation-numbered">③ 準備完了</button>
+              </aside>
+            </div>
+          </article>
+
+          <article id="operation-between" class="panel operation-step operation-between">
+            <button class="button operation-back operation-return-trigger" data-operation-back data-operation-return-context="between" type="button"><span>戻る</span><small>1秒長押し</small></button>
+            <p id="operation-ended-match" class="operation-ended-match">第1マッチが終了しました</p>
+            <h2 id="operation-between-message"><span class="operation-between-line">選手の皆さんはコートチェンジと、</span><span class="operation-between-line">第2マッチの準備をお願いします。</span><span class="operation-between-note">（コートチェンジ後）ロボットのボタンを一度押したらスタートできる状態にしてください。準備ができ次第、抽選を行います。</span></h2>
+            <button id="operation-next-match" class="button primary">第2マッチへ進む</button>
+          </article>
+
+          <article id="operation-finished" class="panel operation-step operation-finished">
+            <h2>試合が終了しました。</h2>
+            <p id="operation-result-line-a" class="operation-result-message">ただいまの試合結果を保存しました。</p>
+            <p id="operation-result-line-b" class="operation-result-winner"></p>
+            <p class="operation-thanks">お疲れ様でした</p>
+            <p id="operation-home-countdown" class="operation-home-countdown">120秒後にホームへ戻ります。</p>
+            <button id="operation-home-countdown-cancel" class="button operation-home-countdown-cancel" type="button">自動で戻らない</button>
+            <button id="operation-home-return" class="button primary">ホーム画面に戻る</button>
+          </article>
+
+          <div class="legacy-dashboard-controls hidden" aria-hidden="true">
+            <button id="dashboard-balls-fullscreen" class="button">全画面表示</button>
+            <button id="dashboard-random" class="button primary">ランダム生成</button>
+            <button id="dashboard-balls-reset" class="button">初期位置に戻す</button>
+            <p id="dashboard-mode" class="status-line">試合準備完了</p>
+            <button id="dashboard-timer-fullscreen" class="button">全画面表示</button>
+            <button id="dashboard-timer-start" class="button timer-start-action">開始</button>
+            <button id="dashboard-timer-end" class="button timer-end-action">試合中断</button>
+            <select id="dashboard-timer-step" class="timer-random-control" aria-label="ホーム画面のタイマー設定">
+              <option value="1">ランダム間隔: 1秒</option>
+              <option value="5">ランダム間隔: 5秒</option>
+              <option value="10">ランダム間隔: 10秒</option>
+              <option value="gas">GAS設定</option>
+              <option value="manual">手動指定</option>
+            </select>
+            <button id="dashboard-timer-reset" class="button timer-random-control">ランダム再生成</button>
+            <button id="dashboard-timer-ten" class="button timer-count-control">10カウント</button>
+            <button id="dashboard-timer-five" class="button timer-count-control">5カウント</button>
+            <p id="dashboard-sub-caption" class="hint dashboard-sub-caption"></p>
+            <output id="dashboard-sub-time" class="digital sub dashboard-sub-time hidden">00 : 10</output>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-timer" class="screen">
+        <article id="timer-shell" class="panel timer-shell">
+          <button id="operation-timer-back" class="button operation-back operation-timer-only operation-return-trigger" type="button"><span>戻る</span><small>1秒長押し</small></button>
+          <div id="operation-timer-match-label" class="operation-timer-match-label hidden" aria-live="polite">第1マッチ</div>
+          <div class="timer-top">
+            <span id="timer-mode" class="pill">試合準備完了</span>
+          </div>
+          <div class="timer-center">
+            <p id="cold-notice" class="notice" aria-live="polite"></p>
+            <div class="timer-face">
+              <output id="timer-time" class="digital">02 : 00</output>
+              <div class="sub-slot">
+                <p id="sub-caption" class="hint"></p>
+                <output id="sub-time" class="digital sub hidden">00 : 10</output>
+              </div>
+            </div>
+          </div>
+          <div class="timer-bottom">
+            <progress id="timer-progress" max="100" value="100"></progress>
+            <div class="controls">
+              <button id="timer-start" class="button timer-start-action">開始</button>
+              <button id="timer-end" class="button timer-end-action">試合中断</button>
+              <button id="timer-fullscreen" class="button">全画面</button>
+              <button id="timer-reset" class="button timer-random-control">ランダム再生成</button>
+              <select id="timer-step" class="timer-random-control" aria-label="タイマー設定">
+                <option value="1">ランダム間隔: 1秒</option>
+                <option value="5">ランダム間隔: 5秒</option>
+                <option value="10">ランダム間隔: 10秒</option>
+                <option value="gas">GAS設定</option>
+                <option value="manual">手動指定</option>
+              </select>
+              <button id="timer-ten" class="button timer-count-control">10カウント</button>
+              <button id="timer-five" class="button timer-count-control">5カウント</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section id="screen-referee" class="screen">
+        <article id="referee-shell" class="panel referee-shell">
+          <div class="section-head referee-head">
+            <div>
+              <p class="eyebrow">REFEREE COUNT</p>
+              <h2>審判用タイマー</h2>
+            </div>
+            <button id="referee-fullscreen" class="button">全画面表示</button>
+          </div>
+          <div class="referee-center" aria-live="polite">
+            <p id="referee-label" class="referee-label">10カウント / 5カウントを選択</p>
+            <output id="referee-time" class="digital referee-time">10</output>
+          </div>
+          <div class="referee-bottom">
+            <progress id="referee-progress" max="10" value="10"></progress>
+            <div class="controls referee-controls">
+              <button id="referee-ten" class="button danger referee-primary-count">10カウント開始</button>
+              <button id="referee-five" class="button danger referee-primary-count">5カウント開始</button>
+              <button id="referee-reset" class="button">リセット</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section id="screen-balls" class="screen">
+        <article class="panel section-card">
+          <div class="section-head">
+            <div class="balls-title-row">
+              <p class="eyebrow">BALL RANDOMIZER</p>
+              <div class="balls-heading">
+                <h2>ボール配置</h2>
+                <p id="balls-status" class="muted balls-status" aria-live="polite"></p>
+              </div>
+            </div>
+            <div class="toolbar">
+              <button id="balls-fullscreen" class="button">全画面表示</button>
+              <button id="balls-random" class="button primary">ランダム生成</button>
+              <button id="balls-reset" class="button">初期位置へ戻す</button>
+              <button id="balls-ready" class="button accent hidden">配置完了</button>
+            </div>
+          </div>
+          <div id="court" class="court" aria-label="ダブルテニス フィールド上のボール配置"></div>
+        </article>
+      </section>
+
+      <section id="screen-records" class="screen">
+        <div class="records-layout">
+          <article class="panel section-card hidden" aria-hidden="true">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">MATCH FLOW</p>
+                <h2>試合記録</h2>
+              </div>
+              <button id="series-reset" class="button">対戦をリセット</button>
+            </div>
+            <div class="form-row start-row">
+              <label>チーム A<select id="team-a"></select></label>
+              <label>チーム B<select id="team-b"></select></label>
+              <label>コート<select id="court-select"></select></label>
+              <button id="series-start" class="button primary">試合開始</button>
+            </div>
+            <p id="series-label" class="status-line">対戦カード: 未選択</p>
+            <p id="match-progress" class="muted">進行状況: 対戦を開始してください</p>
+            <div id="next-match-panel" class="next-match-panel hidden" aria-live="polite">
+              <p>次のマッチの準備をしてください</p>
+              <div class="next-match-actions">
+                <button id="next-match" class="button primary">次のマッチへ進む</button>
+                <button id="next-match-bye" class="button">第2マッチを不戦勝にする</button>
+              </div>
+            </div>
+          </article>
+
+          <article id="record-input" class="panel section-card">
+            <div class="record-input-return-row operation-record-only">
+              <button id="operation-result-back" class="button operation-return-trigger" type="button"><span>戻る</span><small>1秒長押し</small></button>
+            </div>
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">RESULT INPUT</p>
+                <h2 id="match-title">第1マッチ リザルト入力</h2>
+                <p id="match-teams" class="muted">対戦カード未選択</p>
+              </div>
+            </div>
+            <div class="form-grid">
+              <label class="wide">終了カテゴリ<select id="reason-category"></select></label>
+              <label class="wide">終了理由<select id="end-reason"></select></label>
+              <label id="target-field" class="wide hidden">違反チーム<select id="target-team"></select></label>
+            </div>
+            <div class="score-pair">
+              <fieldset>
+                <legend><span id="a-name" class="record-team-name">チームA</span></legend>
+                <label class="ball-count orange-count">オレンジ<select id="a-orange"></select></label>
+                <label class="ball-count purple-count">紫<select id="a-purple"></select></label>
+                <strong id="a-score">得点 0</strong>
+              </fieldset>
+              <fieldset>
+                <legend><span id="b-name" class="record-team-name">チームB</span></legend>
+                <label class="ball-count orange-count">オレンジ<select id="b-orange"></select></label>
+                <label class="ball-count purple-count">紫<select id="b-purple"></select></label>
+                <strong id="b-score">得点 -4</strong>
+              </fieldset>
+            </div>
+            <p class="ball-rule-note">オレンジボールの合計は、終了理由に関係なく8個または9個にしてください。</p>
+            <p id="winner-preview" class="winner-preview">結果を入力してください。</p>
+            <div class="toolbar">
+              <button id="record-save" class="button primary">このマッチを保存</button>
+              <button id="back-balls" class="button">配置へ戻る</button>
+              <button id="back-timer" class="button">抽選済み時間でタイマーへ戻る</button>
+            </div>
+            <p id="record-status" class="muted">まずは対戦カードを開始してください。</p>
+          </article>
+
+          <article id="intermediate-results" class="panel section-card">
+            <h2>中間結果</h2>
+            <p id="intermediate-summary" class="muted">第1マッチの保存後に中間結果が表示されます。</p>
+            <p class="muted intermediate-operation-note">試合進行に戻る場合はホームを押してください。</p>
+            <div class="table-scroll"><table id="intermediate-table"></table></div>
+          </article>
+          <article id="final-results" class="panel section-card">
+            <h2>最終試合結果</h2>
+            <div id="final-series-meta" class="final-series-meta hidden">
+              <div class="final-meta-display">
+                <span>コート: <strong id="final-court-label"></strong></span>
+                <span>試合種別: <strong id="final-match-type-label"></strong></span>
+              </div>
+              <button id="final-meta-edit" class="button tiny" type="button">再選択</button>
+              <div id="final-meta-editor" class="final-meta-editor hidden">
+                <label>コート<select id="final-court-select"></select></label>
+                <label>試合種別<select id="final-match-type-select"></select></label>
+                <label>左側チーム<select id="final-team-a-select"></select></label>
+                <label>右側チーム<select id="final-team-b-select"></select></label>
+                <button id="final-meta-save" class="button primary" type="button">修正内容を確認</button>
+              </div>
+            </div>
+            <p id="series-finished" class="finished-message hidden">試合が終了しました。おつかれさまでした。</p>
+            <div id="completion-panel" class="completion-panel hidden" aria-live="polite">
+              <strong id="completion-badge" class="completion-badge">保存済み</strong>
+              <p id="completion-status">保存・送信後、3分後に自動で次の対戦準備へ戻ります。</p>
+              <button id="completion-reset" class="button primary">ホームへ戻る</button>
+            </div>
+            <div class="table-scroll"><table id="final-matches"></table></div>
+            <p id="final-correction-message" class="final-correction-note">誤入力の場合、再入力できます。</p>
+            <div class="table-scroll"><table id="final-table"></table></div>
+            <p id="final-summary" class="muted">3マッチ終了後、最終試合結果を確認できます。</p>
+            <div id="agreement" class="agreement hidden">
+              <p>各チーム代表が結果を確認して同意してください。</p>
+              <button id="agree-a" class="button"></button>
+              <button id="agree-b" class="button"></button>
+              <button id="finalize" class="button primary" disabled>試合結果を確定</button>
+              <div id="agreement-confirm" class="agreement-confirm hidden" aria-live="polite">
+                <p id="agreement-confirm-team"></p>
+                <p>結果に誤りがある場合は、同意せず審判に確認してください。</p>
+                <p>同意後は結果を変更できません。この試合結果に同意しますか？</p>
+                <p class="agreement-hold-guide">同意する場合は、下のボタンを1秒間長押ししてください。</p>
+                <div class="toolbar">
+                  <button id="agreement-accept" class="button primary">1秒長押しで結果に同意</button>
+                  <button id="agreement-cancel" class="button">確認に戻る</button>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article id="history-stats-panel" class="panel section-card">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">HISTORY / STATS</p>
+                <h2>対戦履歴と統計</h2>
+              </div>
+            </div>
+            <p class="muted">未送信の履歴は端末ごとに保存されます。端末を替える前に「未送信バックアップCSV」を保存してください。</p>
+            <details class="compact-details">
+              <summary>履歴の読み込み・出力</summary>
+              <div class="import-box">
+                <div>
+                  <strong>履歴の読み込み・出力</strong>
+                  <p class="muted">CSVやスプレッドシートから確認用履歴を読み込めます。シート読込はGASへ再送しません。</p>
+                </div>
+                <div class="import-actions history-import-actions">
+                  <button id="history-export" class="button">CSV出力</button>
+                  <button id="history-series-export" class="button">試合結果CSV出力</button>
+                  <button id="history-unsent-export" class="button">未送信バックアップCSV</button>
+                  <button id="history-import" class="button">CSV読込</button>
+                  <button id="history-sheet-import" class="button">URL読込</button>
+                  <button id="history-sheet-scan" class="button">QR読込</button>
+                  <button id="history-clear" class="button danger">履歴削除</button>
+                </div>
+              </div>
+            </details>
+            <input id="history-file" class="hidden" type="file" accept=".csv,text/csv" />
+            <div class="filter-row">
+              <label>チーム<select id="stats-team"></select></label>
+              <label>集計期間<select id="stats-period"><option value="all">すべて</option><option value="today">今日</option><option value="week">1週間</option><option value="month">1か月</option></select></label>
+              <label>履歴検索チーム<select id="history-team"></select></label>
+              <label>勝敗<select id="history-result"><option value="all">勝敗すべて</option><option value="win">勝利のみ</option><option value="loss">敗北のみ</option><option value="draw">引き分けのみ</option></select></label>
+              <label>種類<select id="history-kind"><option value="all">すべて表示</option><option value="match">マッチ結果のみ</option><option value="series">試合結果のみ</option><option value="unsent">未送信のみ</option></select></label>
+              <label>未送信理由<select id="history-send-reason"><option value="all">すべて</option><option value="APIキー未入力">APIキー未入力</option><option value="GAS未接続">GAS未接続</option><option value="ネットワーク">ネットワーク</option><option value="APIキー不一致">APIキー不一致</option></select></label>
+              <label>並び順<select id="history-sort"><option value="new">新しい順</option><option value="old">古い順</option></select></label>
+            </div>
+            <div id="stats-cards" class="stats-grid"></div>
+            <div id="sync-alert-panel" class="sync-alert-panel hidden" aria-live="polite">
+              <div>
+                <strong id="sync-alert-title">未送信の試合結果があります</strong>
+                <p id="sync-alert-summary"></p>
+              </div>
+              <button id="history-retry-all" class="button danger">一斉再送信</button>
+              <div id="sync-alert-list" class="sync-alert-list"></div>
+            </div>
+            <p id="history-status" class="muted status-message"></p>
+            <div id="history"></div>
+          </article>
+          <article id="team-management-panel" class="panel section-card">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">TEAM MANAGEMENT</p>
+                <h2>チームリスト</h2>
+              </div>
+              <div class="toolbar management-actions">
+                <button id="team-save" class="button primary">チームリストを端末に保存</button>
+                <button id="team-reset" class="button">初期一覧</button>
+              </div>
+            </div>
+            <details class="compact-details">
+              <summary>チームリストの読み込み</summary>
+              <div class="import-box">
+                <div>
+                  <strong>チームリストの読み込み</strong>
+                  <p class="muted">CSV、QR、URL入力のどれでもチームリストを読み込めます。</p>
+                </div>
+                <div class="import-actions team-import-actions">
+                  <button id="team-import" class="button">CSV読込</button>
+                  <button id="team-sheet-scan" class="button">QRでシート読込</button>
+                  <label class="compact-url-input">スプレッドシートURL<input id="team-sheet-url" type="url" inputmode="url" placeholder="https://docs.google.com/spreadsheets/d/..." /></label>
+                  <button id="team-sheet-load" class="button">URLから読込</button>
+                </div>
+              </div>
+            </details>
+            <textarea id="team-editor" rows="6" aria-label="チームリスト。1行に1チーム"></textarea>
+            <input id="team-file" class="hidden" type="file" accept=".csv,text/csv" />
+            <p id="team-status" class="muted status-message">この端末だけで使うチームリストを編集できます。</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="screen-rules" class="screen">
+        <article class="panel section-card rules-shell">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">RULES VIEWER</p>
+              <h2>公式ルール（2026年版・参考）</h2>
+            </div>
+            <div class="rule-search-box">
+              <div class="rule-search-control rule-pdf-search-control">
+                <input id="rule-search" type="search" name="rsa-rule-pdf-query" placeholder="PDF内を検索" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="search" />
+                <button id="rule-search-toggle" class="button" type="button" aria-controls="rule-search" title="PDF内検索">検索</button>
+              </div>
+              <p id="rule-pdf-search-status" class="rule-note">表示中のPDFに検索語を渡します。検索できない場合は別タブで開いて検索してください。</p>
+            </div>
+          </div>
+          <div class="rule-links" aria-label="外部ルール資料">
+            <a class="button primary" target="_blank" rel="noopener" href="https://drive.google.com/file/d/1JMmggxMfSWABUcA5sbM9U3qffb-ZMb2U/view?usp=sharing" data-rule-pdf-src="https://drive.google.com/file/d/1JMmggxMfSWABUcA5sbM9U3qffb-ZMb2U/preview" data-rule-title="Japan 決勝大会 公式ルール">Japan 決勝大会 公式ルール</a>
+            <a class="button" target="_blank" rel="noopener" href="https://wro-association.org/wp-content/uploads/WRO-2026-RoboSports-Double-Tennis-General-Rules.pdf" data-rule-pdf-src="https://wro-association.org/wp-content/uploads/WRO-2026-RoboSports-Double-Tennis-General-Rules.pdf" data-rule-title="世界大会公式ルール">世界大会公式ルール</a>
+            <a class="button" target="_blank" rel="noopener" href="https://drive.google.com/file/d/16zFJ_bD8sfLZZF6QkRCWQ6azN_Dj3eUG/view" data-rule-pdf-src="https://drive.google.com/file/d/16zFJ_bD8sfLZZF6QkRCWQ6azN_Dj3eUG/preview" data-rule-title="Google翻訳ルール">Google翻訳ルール</a>
+            <a class="button" target="_blank" rel="noopener" href="https://drive.google.com/file/d/1z_Q7M7lP2Q55Zo3qZgzH-bN_QqhCx-wJ/view" data-rule-pdf-src="https://drive.google.com/file/d/1z_Q7M7lP2Q55Zo3qZgzH-bN_QqhCx-wJ/preview" data-rule-title="DeepL翻訳ルール">DeepL翻訳ルール</a>
+            <a class="button hidden" target="_blank" rel="noopener" href="https://drive.google.com/file/d/1JejXNPe_FAD8rUS9fuClBzgkwAqGZBrm/view?usp=drive_link" data-rule-pdf-src="https://drive.google.com/file/d/1JejXNPe_FAD8rUS9fuClBzgkwAqGZBrm/preview" data-rule-title="兵庫予選会 審判用資料2026" data-admin-rule>兵庫予選会 審判用資料2026</a>
+            <a class="button hidden" target="_blank" rel="noopener" href="https://drive.google.com/file/d/1eeEPenQJWmCtLWcpioXlHe-9v25IxHKj/view?usp=drive_link" data-rule-pdf-src="https://drive.google.com/file/d/1eeEPenQJWmCtLWcpioXlHe-9v25IxHKj/preview" data-rule-title="審判用資料（付録）" data-admin-rule>審判用資料（付録）</a>
+            <a class="button" target="_blank" rel="noopener" href="https://wro-association.org/competition/questions-answers/#:~:text=Q%26A%20yet.-,RoboSports,-Are%20there%20limitations">Q&amp;Aを開く</a>
+          </div>
+          <div class="rule-pdf-toolbar">
+            <button id="rule-pdf-fullscreen" class="button primary" type="button">PDFを全画面表示</button>
+          </div>
+          <div id="rule-pdf-viewer" class="rule-pdf-viewer">
+            <iframe
+              id="rule-pdf-frame"
+              title="WRO 2026 Japan 決勝大会 ROBO SPORTS 競技ルール"
+              loading="eager"
+              allow="autoplay"
+              allowfullscreen
+            ></iframe>
+          </div>
+          <p id="rule-pdf-note" class="rule-note rule-pdf-note">PDFが表示されない場合は、<a id="rule-pdf-open-link" target="_blank" rel="noopener" href="https://drive.google.com/file/d/1JMmggxMfSWABUcA5sbM9U3qffb-ZMb2U/view?usp=sharing">Japan 決勝大会 公式ルールを別タブで開く</a> を押してください。</p>
+          <div class="rules-body rule-legacy-body" hidden>
+            <button id="rule-menu-toggle" class="button rule-menu-toggle" type="button" aria-expanded="false" aria-controls="rule-nav">ルール項目を選択</button>
+            <nav id="rule-nav" class="rule-nav" aria-label="ルール章"></nav>
+            <div id="rule-content" class="rule-content"></div>
+          </div>
+        </article>
+      </section>
+
+      <section id="screen-links" class="screen">
+        <article class="panel section-card">
+          <p class="eyebrow">RELATED LINKS</p>
+          <h2>関連リンク</h2>
+          <p id="app-version" class="app-version muted"></p>
+          <div id="links-list" class="cards"></div>
+        </article>
+      </section>
+
+      <section id="screen-development" class="screen">
+        <article class="panel section-card admin-shell">
+          <div>
+            <p class="eyebrow">ADMIN SETTINGS</p>
+            <h2>管理・接続設定</h2>
+          </div>
+          <div id="admin-gate" class="form-row">
+            <label>管理者パスワード
+              <span class="secret-input-row">
+                <input id="admin-password" type="password" autocomplete="off" />
+                <button id="admin-password-toggle" class="button secret-toggle" type="button" aria-label="管理者パスワードを表示" title="管理者パスワードを表示"></button>
+              </span>
+            </label>
+            <button id="admin-unlock" class="button primary">設定を開く</button>
+          </div>
+          <div id="admin-settings" class="admin-settings hidden">
+            <p id="admin-login-context" class="admin-login-context" aria-live="polite"></p>
+            <details id="admin-connection-card" class="admin-connection-card" aria-live="polite">
+              <summary class="admin-connection-summary">
+                <span id="admin-status-connection" class="admin-status-chip pending">GAS未接続</span>
+                <span id="admin-status-api" class="admin-status-chip pending">APIキー未入力</span>
+                <span id="admin-summary-team" class="admin-status-chip pending">チーム未読込</span>
+                <span id="admin-status-unsent" class="admin-status-chip pending">未送信 --</span>
+                <span id="admin-status-check-time" class="admin-status-chip pending">最終チェック: 未チェック</span>
+              </summary>
+              <div class="admin-connection-details">
+                <div id="admin-status-target" class="admin-status-target">接続先: 未設定</div>
+                <div id="admin-status-url" class="admin-status-chip pending">URL未設定</div>
+                <div id="admin-status-timer" class="admin-status-chip pending">タイマー設定未読込</div>
+                <p id="admin-status-message" class="admin-status-message">接続・設定読込ボタンを押してください。</p>
+                <button id="admin-open-sheet" class="button admin-sheet-link hidden" type="button">対応スプレッドシートを開く</button>
+                <div id="admin-success-summary" class="admin-success-summary hidden">
+                  <span id="admin-summary-test" class="pending">テスト送信 未確認</span>
+                  <span id="admin-summary-timer" class="pending">タイマー設定 未読込</span>
+                </div>
+              </div>
+            </details>
+            <label>API キー
+              <span class="secret-input-row">
+                <input id="gas-key" type="password" autocomplete="off" />
+                <button id="gas-key-toggle" class="button secret-toggle" type="button" aria-label="APIキーを表示" title="APIキーを表示"></button>
+              </span>
+            </label>
+            <label class="admin-step-field admin-match-type-field"><span>試合種別</span>
+              <select id="match-type">
+                <option value="練習試合">練習試合</option>
+                <option value="公式試合">公式試合</option>
+              </select>
+            </label>
+            <details id="timer-setting-details" class="timer-setting-panel admin-details">
+              <summary id="timer-setting-summary"><span>タイマー設定</span></summary>
+              <div>
+                <h3>タイマー設定</h3>
+                <p id="timer-setting-status" class="muted">外部タイマー設定は未適用です。</p>
+              </div>
+              <div class="form-row timer-setting-grid">
+                <label>方式
+                  <select id="timer-setting-mode">
+                    <option value="random">ランダム範囲</option>
+                    <option value="fixed">固定</option>
+                  </select>
+                </label>
+                <fieldset id="timer-setting-random-min" class="duration-field timer-setting-random-field">
+                  <legend>最小時間</legend>
+                  <label>分<input id="timer-setting-min-minute" type="number" min="0" max="120" step="1" value="1" /></label>
+                  <label>秒<input id="timer-setting-min-second" type="number" min="0" max="59" step="1" value="0" /></label>
+                </fieldset>
+                <fieldset id="timer-setting-random-max" class="duration-field timer-setting-random-field">
+                  <legend>最大時間</legend>
+                  <label>分<input id="timer-setting-max-minute" type="number" min="0" max="120" step="1" value="2" /></label>
+                  <label>秒<input id="timer-setting-max-second" type="number" min="0" max="59" step="1" value="0" /></label>
+                </fieldset>
+                <label id="timer-setting-random-step" class="timer-setting-random-field">ランダム間隔<input id="timer-setting-step" type="number" min="1" max="600" step="1" value="1" /></label>
+                <fieldset id="timer-setting-fixed-field" class="duration-field hidden" hidden>
+                  <legend>固定時間</legend>
+                  <label>分<input id="timer-setting-fixed-minute" type="number" min="0" max="120" step="1" value="2" /></label>
+                  <label>秒<input id="timer-setting-fixed-second" type="number" min="0" max="59" step="1" value="0" /></label>
+                </fieldset>
+              </div>
+              <div class="toolbar">
+                <button id="timer-setting-load" class="button" type="button">スプレッドシート設定読み込み</button>
+                <button id="timer-setting-apply" class="button" type="button">手動設定を適用</button>
+                <button id="timer-setting-clear" class="button" type="button">通常設定に戻す</button>
+              </div>
+            </details>
+            <details id="admin-advanced-details" class="admin-details">
+              <summary>詳細設定</summary>
+              <details id="gas-url-details" class="admin-details nested-details">
+                <summary>接続詳細</summary>
+                <div class="gas-url-row">
+                  <label>GAS Web アプリ URL<input id="gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" /></label>
+                  <button id="gas-scan" class="button" type="button">QRコードでURL読取</button>
+                </div>
+                <p class="muted compact-note">通常は管理者パスワードに合わせて自動入力されます。手動で変更する場合だけ開いてください。</p>
+                <label class="checkbox admin-send-toggle"><input id="gas-enabled" type="checkbox" /> 結果確定時にスプレッドシートへ送信</label>
+                <p class="muted compact-note">通常はオンで使用します。GASを使わず端末内保存だけにしたい場合のみオフにしてください。</p>
+              </details>
+              <details id="device-role-details" class="admin-details nested-details">
+                <summary>端末</summary>
+                <label class="admin-device-role-field">端末役割
+                  <select id="device-role">
+                    <option value="">未設定</option>
+                    <option value="Aコート用">Aコート用</option>
+                    <option value="Bコート用">Bコート用</option>
+                    <option value="Cコート用">Cコート用</option>
+                    <option value="Dコート用">Dコート用</option>
+                    <option value="Eコート用">Eコート用</option>
+                    <option value="Fコート用">Fコート用</option>
+                    <option value="Gコート用">Gコート用</option>
+                    <option value="Hコート用">Hコート用</option>
+                    <option value="本部用">本部用</option>
+                    <option value="予備端末">予備端末</option>
+                  </select>
+                </label>
+                <div class="toolbar">
+                  <button id="device-config-qr-show" class="button" type="button">端末設定QRを表示</button>
+                  <button id="device-config-qr-scan" class="button" type="button">端末設定QRを読込</button>
+                </div>
+              </details>
+              <details id="venue-color-setting" class="venue-color-setting admin-details nested-details hidden">
+                <summary>表示</summary>
+                <label>表示カラー
+                  <select id="venue-color">
+                    <option value="standard">標準の水色</option>
+                    <option value="admin">黄緑</option>
+                    <option value="light">ライトUI</option>
+                  </select>
+                </label>
+                <div class="operation-match-display-setting">
+                  <label class="operation-match-display-toggle"><input id="operation-match-label-enabled" type="checkbox" /> タイマー開始前にマッチ番号を表示</label>
+                  <label>マッチ番号の文字サイズ
+                    <div class="operation-match-label-size-control">
+                      <input id="operation-match-label-size" type="range" min="18" max="64" step="1" value="32" />
+                      <output id="operation-match-label-size-value" for="operation-match-label-size">32px</output>
+                    </div>
+                  </label>
+                </div>
+              </details>
+              <details id="audio-check-details" class="admin-details nested-details">
+                <summary>音声</summary>
+                <p class="muted compact-note">本番前に端末音量、マナーモード、ブラウザ音声許可を確認してください。</p>
+                <div class="audio-cue-settings">
+                  <label><input id="audio-cue-elapsed-thirty" type="checkbox" checked /> 開始30秒の高音</label>
+                  <label><input id="audio-cue-remaining-ten" type="checkbox" checked /> 残り10秒の高音</label>
+                  <label><input id="audio-cue-remaining-five-sequence" type="checkbox" checked /> 残り5秒から0秒の時報音</label>
+                </div>
+                <div class="toolbar audio-check-actions">
+                  <button id="audio-test-thirty" class="button" type="button">開始30秒音</button>
+                  <button id="audio-test-ten" class="button" type="button">残り10秒音</button>
+                  <button id="audio-test-five" class="button" type="button">残り5秒〜0秒音</button>
+                </div>
+                <div class="audio-sync-preview" aria-live="polite">
+                  <output id="audio-sync-time" class="digital audio-sync-time">00 : 11</output>
+                  <button id="audio-test-sync" class="button admin-action-primary" type="button">11秒タイマーで同期確認</button>
+                  <p id="audio-sync-status" class="muted compact-note">実際のタイマー表示と音声のタイミングを確認できます。</p>
+                </div>
+              </details>
+              <details id="venue-screen-setting" class="admin-details nested-details hidden">
+                <summary>使用モード</summary>
+                <p class="muted compact-note">ホームと試合記録は常に使用できます。審判タイマーは初期状態で表示します。</p>
+                <div class="venue-screen-options">
+                  <label class="checkbox"><input id="venue-screen-timer" type="checkbox" /> タイマー</label>
+                  <label class="checkbox"><input id="venue-screen-referee" type="checkbox" checked /> 審判タイマー</label>
+                  <label class="checkbox"><input id="venue-screen-balls" type="checkbox" /> ボール配置</label>
+                  <label class="checkbox"><input id="venue-screen-rules" type="checkbox" /> ルール</label>
+                  <label class="checkbox"><input id="venue-screen-links" type="checkbox" /> リンク</label>
+                </div>
+              </details>
+            </details>
+            <div class="admin-settings-spacer" aria-hidden="true"></div>
+            <div class="toolbar admin-sticky-actions">
+              <button id="gas-test" class="button admin-action-primary">接続・設定読込</button>
+              <button id="gas-save" class="button admin-action-secondary">端末に保存</button>
+              <button id="gas-team-load" class="button hidden" type="button">チームリスト読み込み</button>
+            </div>
+            <p id="gas-status" class="muted"></p>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <dialog id="manual-dialog" class="dialog">
+      <form method="dialog">
+        <h2>手動タイマー設定</h2>
+        <div class="form-row">
+          <label>分<select id="manual-minute"></select></label>
+          <label>秒<select id="manual-second"></select></label>
+        </div>
+        <div class="toolbar">
+          <button class="button" value="cancel">キャンセル</button>
+          <button id="manual-apply" class="button primary" value="default">適用</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="confirm-dialog" class="dialog">
+      <form method="dialog">
+        <h2>結果の確認</h2>
+        <div id="confirm-detail" class="confirm-detail"></div>
+        <div class="toolbar">
+          <button class="button" value="cancel">戻る</button>
+          <button id="confirm-save" class="button primary" value="default">保存</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="operation-ready-dialog" class="dialog">
+      <form method="dialog">
+        <h2>試合を開始しますか？</h2>
+        <p class="pre-wrap">ボール配置と試合時間を確認してください。</p>
+        <div class="toolbar">
+          <button class="button" value="cancel">戻る</button>
+          <button id="operation-ready-confirm" class="button primary" value="default">開始する</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="operation-action-dialog" class="dialog operation-action-dialog">
+      <form method="dialog">
+        <h2 id="operation-action-title">操作の確認</h2>
+        <p id="operation-action-message" class="pre-wrap"></p>
+        <p class="operation-hold-guide">確定する場合は、下のボタンを1秒間長押ししてください。</p>
+        <div class="toolbar">
+          <button id="operation-action-cancel" class="button" value="cancel">確認に戻る</button>
+          <button id="operation-action-confirm" class="button danger operation-hold-confirm" type="button">1秒長押しで確定</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="operation-return-dialog" class="dialog operation-return-dialog">
+      <article>
+        <div class="dialog-title-row">
+          <h2>戻る</h2>
+          <button id="operation-return-close" class="dialog-close" type="button" aria-label="閉じる">×</button>
+        </div>
+        <p id="operation-return-message" class="muted">戻る場所を選択してください。</p>
+        <div class="operation-return-actions">
+          <button id="operation-return-primary" class="button primary" type="button"></button>
+          <button id="operation-return-secondary" class="button hidden" type="button"></button>
+          <button id="operation-cancel-record" class="button danger hidden" type="button">試合をキャンセル</button>
+        </div>
+      </article>
+    </dialog>
+    <dialog id="final-meta-confirm-dialog" class="dialog final-meta-confirm-dialog">
+      <form method="dialog">
+        <h2>試合情報の修正確認</h2>
+        <div id="final-meta-confirm-detail" class="final-meta-confirm-detail"></div>
+        <p class="pre-wrap">チーム名を変更すると、各マッチ・最終集計・端末内履歴のチーム名も更新されます。内容をもう一度確認してください。</p>
+        <p class="operation-hold-guide">修正を反映する場合は、下のボタンを1秒間長押ししてください。</p>
+        <div class="toolbar">
+          <button id="final-meta-confirm-cancel" class="button" value="cancel">確認に戻る</button>
+          <button id="final-meta-confirm-hold" class="button primary operation-hold-confirm" type="button">1秒長押しで修正反映</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="timer-end-confirm-dialog" class="dialog timer-end-confirm-dialog">
+      <form method="dialog">
+        <h2>試合を中断しますか？</h2>
+        <p class="pre-wrap">タイマー作動中ですが試合を中断しますか？&#10;&#10;この確認画面の表示中もタイマーは止まらず進みます。</p>
+        <div class="toolbar">
+          <button class="button" value="cancel">戻る</button>
+          <button id="timer-end-confirm" class="button danger" value="default">試合を中断する</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="operation-start-check-dialog" class="dialog">
+      <form method="dialog">
+        <h2>試合開始前チェック</h2>
+        <div id="operation-start-check-detail" class="operation-start-check-detail"></div>
+        <p class="pre-wrap">内容を確認してから第1マッチ抽選へ進んでください。</p>
+        <div class="toolbar">
+          <button class="button" value="cancel">戻る</button>
+          <button id="operation-start-check-confirm" class="button primary" value="default">確認して開始</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="history-clear-dialog" class="dialog">
+      <form method="dialog">
+        <h2>履歴削除の確認</h2>
+        <p id="history-clear-detail" class="pre-wrap"></p>
+        <div class="toolbar">
+          <button class="button" value="cancel">戻る</button>
+          <button id="history-clear-confirm" class="button danger" value="default">削除</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="admin-exit-dialog" class="dialog">
+      <form method="dialog">
+        <h2>管理者表示の終了</h2>
+        <p class="pre-wrap">管理者表示を終了しますか？&#10;&#10;GASによるデータ送信設定は、アプリを開きなおさない限り継続します。</p>
+        <div class="toolbar">
+          <button id="admin-exit-cancel" class="button" value="cancel">戻る</button>
+          <button id="admin-exit-confirm" class="button danger" value="default">終了する</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="qr-dialog" class="dialog qr-dialog">
+      <article>
+        <div class="dialog-title-row">
+          <h2 id="qr-title">GAS URL QRコード読取</h2>
+          <button id="qr-close" class="dialog-close" type="button" aria-label="閉じる">x</button>
+        </div>
+        <p id="qr-status" class="muted">カメラを準備しています...</p>
+        <video id="qr-video" class="qr-video" autoplay muted playsinline></video>
+        <p id="qr-result" class="qr-result hidden"></p>
+        <p id="qr-hint" class="muted qr-hint">QRコードには GAS Web アプリ URL（/exec）のみを入れてください。API キーは読み取りません。</p>
+        <div class="toolbar">
+          <button id="qr-cancel" class="button" type="button">閉じる</button>
+          <button id="qr-retry" class="button hidden" type="button">もう一度読み取る</button>
+          <button id="qr-apply" class="button primary hidden" type="button">このURLを入力</button>
+        </div>
+      </article>
+    </dialog>
+
+    <dialog id="device-config-qr-dialog" class="dialog qr-dialog">
+      <form method="dialog">
+        <h2>端末設定QR</h2>
+        <p class="muted">予備端末で「端末設定QRを読込」から読み取ると、GAS URL、試合種別、タイマー設定、チームリスト、コート数、端末役割をコピーできます。APIキーは含めません。</p>
+        <img id="device-config-qr-image" class="device-config-qr-image" alt="端末設定QRコード" />
+        <textarea id="device-config-qr-text" class="device-config-qr-text" readonly aria-label="端末設定QRの内容"></textarea>
+        <div class="toolbar">
+          <button class="button primary" value="close">閉じる</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -11,22 +11,24 @@ const managedAccounts = {
   wrorsam: { label: "自分", url: "https://script.google.com/macros/s/AKfycbwbs-mgIJNX-DkgtoLzpkQaTQNa75tWwijAfyudWbi4LvKJGkWSrC6y0PC_EY4kFUsa/exec", sheet: "1PKAZgb8HZFww-P9CZTkzVqleAtIOFgkl8Ngk6lZwcTA" },
   shukugawa: { label: "夙川", url: "https://script.google.com/macros/s/AKfycbwZjAa77dzxEWivtFkZIWGzDdhynAFBjmn3zjdte_KO1eDbhLR0xidIv1mNTvCwwLfIzQ/exec", sheet: "1tOyTdp7DD1lFZr5XsYnB3Zc4JEM9rGeMoH_6B43Yeg4" },
 };
+const season2027 = location.pathname.split("/").includes("2027");
+const seasonKey = key => season2027 ? key + "-2027" : key;
 let session = null;
 let rows = [];
-const loginStorageKey = "tennis-assist-history-login-v1";
-const historyCacheStorageKey = "tennis-assist-history-cache-v1";
+const loginStorageKey = seasonKey("tennis-assist-history-login-v1");
+const historyCacheStorageKey = seasonKey("tennis-assist-history-cache-v1");
 const publicLinkGroups = [
   { title: "WROホームページ", links: [["WRO Japan", "https://www.wroj.org/action/2026", "WRO Japan 公式サイト"], ["WRO 国際", "https://wro-association.org/", "WRO International"]] },
   { title: "WRO公認予選会", links: [["WRO兵庫", "https://wro-hyogo.jp/", "公認予選会"]] },
-  { title: "ルール関連", links: [["Japan決勝大会ルールPDF", "https://drive.google.com/file/d/1JMmggxMfSWABUcA5sbM9U3qffb-ZMb2U/view?usp=sharing", "公式ルール原文"], ["決勝大会 通知事項", "../assets/robosports-finals-notice.pdf", "ROBO SPORTS 決勝大会資料"], ["世界大会公式ルール", "https://wro-association.org/wp-content/uploads/WRO-2026-RoboSports-Double-Tennis-General-Rules.pdf", "WRO International"], ["Google翻訳ルール", "https://drive.google.com/file/d/16zFJ_bD8sfLZZF6QkRCWQ6azN_Dj3eUG/view", "翻訳版"], ["DeepL翻訳ルール", "https://drive.google.com/file/d/1z_Q7M7lP2Q55Zo3qZgzH-bN_QqhCx-wJ/view", "翻訳版"], ["公式Q&A", "https://wro-association.org/competition/questions-answers/", "ルール質問と回答"]] },
+  { title: season2027 ? "ルール関連（2026年版・参考）" : "ルール関連", links: [["Japan決勝大会ルールPDF", "https://drive.google.com/file/d/1JMmggxMfSWABUcA5sbM9U3qffb-ZMb2U/view?usp=sharing", "公式ルール原文"], ["決勝大会 通知事項", "../assets/robosports-finals-notice.pdf", "ROBO SPORTS 決勝大会資料"], ["世界大会公式ルール", "https://wro-association.org/wp-content/uploads/WRO-2026-RoboSports-Double-Tennis-General-Rules.pdf", "WRO International"], ["Google翻訳ルール", "https://drive.google.com/file/d/16zFJ_bD8sfLZZF6QkRCWQ6azN_Dj3eUG/view", "翻訳版"], ["DeepL翻訳ルール", "https://drive.google.com/file/d/1z_Q7M7lP2Q55Zo3qZgzH-bN_QqhCx-wJ/view", "翻訳版"], ["公式Q&A", "https://wro-association.org/competition/questions-answers/", "ルール質問と回答"]] },
   { title: "その他", links: [["GitHubリポジトリ", "https://github.com/ecleaire/Tennis-Assist-Web", "アプリのソースコード"]] },
-  { title: "公開URL QRコード", qr: true, links: [["generalを開く", "https://ecleaire.github.io/Tennis-Assist-Web/general/", "選手・練習用 general", "../assets/qr-general.png"], ["historyを開く", "https://ecleaire.github.io/Tennis-Assist-Web/history/", "対戦履歴・統計", "../assets/qr-history.png"]] },
+  { title: "公開URL QRコード", qr: true, links: [["generalを開く", `https://ecleaire.github.io/Tennis-Assist-Web/${season2027 ? "2027/" : ""}general/`, "選手・練習用 general", "../assets/qr-general.png"], ["historyを開く", `https://ecleaire.github.io/Tennis-Assist-Web/${season2027 ? "2027/" : ""}history/`, "対戦履歴・統計", "../assets/qr-history.png"]] },
 ];
 const $ = (id) => document.getElementById(id);
 const text = (value) => String(value ?? "").trim();
 const number = (value) => Number(text(value).replace(/[^\d.-]/g, "")) || 0;
 const escapeHtml = (value) => text(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
-const animationSettingsStorageKey = "tennis-assist-history-animation-v1";
+const animationSettingsStorageKey = seasonKey("tennis-assist-history-animation-v1");
 const glitchPatterns = ["horizontal", "diagonal", "blocks", "grid", "digital", "scanline"];
 const defaultAnimationSettings = { enabled: true, intervalMinutes: 3, durationSeconds: 0.76, noiseStrength: 88, noisePattern: "random", lineGap: 110 };
 function clamp(value, min, max) { return Math.min(max, Math.max(min, Number(value) || min)); }
@@ -53,13 +55,14 @@ function normalizedPassword(value) { return text(value).toLowerCase().replace(/\
 function dateValue(value) { const parsed = new Date(text(value).replace(" ", "T")); return Number.isNaN(parsed.getTime()) ? 0 : parsed.getTime(); }
 function dateBounds() { const value = $("period").value; const now = new Date(); const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(); let from = 0; let to = Number.POSITIVE_INFINITY; if (value === "today") { from = today; to = today + 86400000 - 1; } else if (value === "yesterday") { from = today - 86400000; to = today - 1; } else if (value === "day-before-yesterday") { from = today - 2 * 86400000; to = today - 86400000 - 1; } else if (value === "week" || value === "month") { from = Date.now() - (value === "week" ? 7 : 31) * 86400000; } if ($("date-from").value) from = Math.max(from, new Date(`${$("date-from").value}T00:00:00`).getTime()); if ($("date-to").value) to = Math.min(to, new Date(`${$("date-to").value}T23:59:59.999`).getTime()); return { from, to }; }
 function isUnsent(row) { const status = rowValue(row, "送信状態") || rowValue(row, "sendStatus"); return status === "pending" || status === "failed" || rowValue(row, "未送信") === "TRUE"; }
-function historyCacheKey(account) { return `${historyCacheStorageKey}:${account.sheet}`; }
+function historyCacheKey(account) { return `${historyCacheStorageKey}:${account.sheet || account.url}`; }
 function restoreHistoryCache(account) { try { const cached = JSON.parse(localStorage.getItem(historyCacheKey(account)) || "null"); if (!cached || !Array.isArray(cached.columns) || !Array.isArray(cached.rows)) return false; session.columns = cached.columns; rows = cached.rows; render(); const savedAt = Number(cached.savedAt); $("loaded-at").textContent = Number.isFinite(savedAt) ? `保存データを表示中（${new Date(savedAt).toLocaleString("ja-JP")}）` : "保存データを表示中"; return true; } catch { return false; } }
 function saveHistoryCache() { if (!session || !$("remember-login").checked) return; try { localStorage.setItem(historyCacheKey(session.account), JSON.stringify({ columns: session.columns, rows, savedAt: Date.now() })); } catch { /* 容量不足時は通常表示を継続 */ } }
 function showLoggedInView(account, animate = true) { $("account-label").textContent = account.label; $("account-label").classList.remove("hidden"); $("logout").classList.remove("hidden"); $("login-status").textContent = ""; showPublicPane("login-panel"); if (animate) playTextGlitch($("viewer")); }
 function refreshCachedHistoryInBackground() { const activeSession = session; const refresh = async () => { if (session !== activeSession) return; try { await loadHistory(); if (session === activeSession) playTextGlitch($("viewer")); } catch (error) { if (session === activeSession) $("history-status").textContent = `保存データを表示中：${error.message}`; } }; if ("requestIdleCallback" in window) window.requestIdleCallback(refresh, { timeout: 600 }); else window.setTimeout(refresh, 80); }
 async function loadHistory() {
-  const params = new URLSearchParams({ action: "history", api_key: session.apiKey, spreadsheet_id: session.account.sheet, sheet: "対戦履歴archive" });
+  const params = new URLSearchParams({ action: "history", api_key: session.apiKey, sheet: "対戦履歴archive" });
+  if (session.account.sheet) params.set("spreadsheet_id", session.account.sheet);
   const response = await fetch(`${session.account.url}?${params}`);
   const data = await response.json();
   if (!response.ok || data.ok === false) throw new Error(data.error || "履歴の読み込みに失敗しました");
@@ -181,10 +184,38 @@ function setAnimationControlsDisabled(disabled) { ["glitch-interval-minutes", "g
 function syncAnimationSettingsForm() { $("glitch-enabled").checked = animationSettings.enabled; $("glitch-interval-minutes").value = animationSettings.intervalMinutes; $("glitch-duration-seconds").value = animationSettings.durationSeconds; $("glitch-noise-strength").value = animationSettings.noiseStrength; $("glitch-noise-pattern").value = animationSettings.noisePattern; $("glitch-line-gap").value = animationSettings.lineGap; setAnimationControlsDisabled(!animationSettings.enabled); $("animation-settings-status").textContent = ""; }
 function openAnimationSettings() { syncAnimationSettingsForm(); $("animation-settings-dialog").showModal(); }
 function saveAnimationSettings(event) { event.preventDefault(); animationSettings = animationSettingsFromForm(); localStorage.setItem(animationSettingsStorageKey, JSON.stringify(animationSettings)); schedulePeriodicGlitch(); $("animation-settings-status").textContent = animationSettings.enabled ? `${animationSettings.intervalMinutes}分間隔で保存しました。` : "グリッチ演出を無効にしました。"; window.setTimeout(() => $("animation-settings-dialog").close(), 450); }
-async function login(event) { event.preventDefault(); const password = normalizedPassword($("password").value); const account = managedAccounts[password]; if (!account) { $("login-status").textContent = "管理者パスワードを確認してください。"; return; } let apiKey = text($("api-key").value); if (!apiKey) { try { const saved = JSON.parse(localStorage.getItem("tennis-assist-admin-v1") || "{}"); apiKey = text(saved.apiKey); } catch { apiKey = ""; } } if (!apiKey) apiKey = password === "shukugawa" ? "GAS" : password; if ($("remember-login").checked) localStorage.setItem(loginStorageKey, JSON.stringify({ remember: true, password, apiKey })); else localStorage.removeItem(loginStorageKey); session = { account, apiKey, columns: [] }; const restored = $("remember-login").checked && restoreHistoryCache(account); if (restored) { showLoggedInView(account); refreshCachedHistoryInBackground(); return; } $("login-status").textContent = "履歴を読み込んでいます..."; try { await loadHistory(); showLoggedInView(account); } catch (error) { session = null; $("login-status").textContent = `${error.message}。APIキーを入力して再試行してください。`; } }
+async function login(event) {
+  event.preventDefault();
+  const password = normalizedPassword($("password").value);
+  let account = Object.hasOwn(managedAccounts, password) ? managedAccounts[password] : null;
+  if (!account) {
+    $("login-status").textContent = "管理者パスワードを確認してください。";
+    return;
+  }
+  function stored(key) {
+    try { return JSON.parse(localStorage.getItem(seasonKey(key))) || {}; }
+    catch { return {}; }
+  }
+  const saved = stored("tennis-assist-admin-v1");
+  if (season2027) {
+    const admin = stored("tennis-assist-admin-session-v1");
+    const url = text(saved.gasUrl);
+    if (!admin.active || admin.adminKey !== password || !saved.gasConnectedAt || saved.gasConnectedUrl !== url ||
+        !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url) ||
+        Object.values(managedAccounts).some(item => item.url === url)) {
+      $("login-status").textContent = "2027版のメインアプリで同じ管理者としてログインし、2027年用のGASに接続してください。";
+      return;
+    }
+    account = { label: account.label + "（2027）", url };
+  }
+  const apiKey = text($("api-key").value) || text(saved.apiKey) || (password === "shukugawa" ? "GAS" : password);
+  if ($("remember-login").checked) localStorage.setItem(loginStorageKey, JSON.stringify({ remember: true, password, apiKey }));
+  else localStorage.removeItem(loginStorageKey);
+  session = { account, apiKey, columns: [] };
+  const restored = $("remember-login").checked && restoreHistoryCache(account); if (restored) { showLoggedInView(account); refreshCachedHistoryInBackground(); return; } $("login-status").textContent = "履歴を読み込んでいます..."; try { await loadHistory(); showLoggedInView(account); } catch (error) { session = null; $("login-status").textContent = `${error.message}。APIキーを入力して再試行してください。`; } }
 function logout() { session = null; rows = []; $("account-label").classList.add("hidden"); $("logout").classList.add("hidden"); showPublicPane("login-panel"); }
 function setCredentialVisibility(button, visible) {
-  const field = $(button.getAttribute("aria-controls"));
+  const field = button.parentElement.querySelector("input");
   field.type = visible ? "text" : "password";
   button.setAttribute("aria-pressed", String(visible));
 }
@@ -192,7 +223,7 @@ function setCredentialVisibility(button, visible) {
 const visibilityButtons = document.querySelectorAll(".visibility-toggle");
 for (const button of visibilityButtons) {
   button.addEventListener("click", () => {
-    setCredentialVisibility(button, button.getAttribute("aria-pressed") !== "true");
+    setCredentialVisibility(button, button.parentElement.querySelector("input").type === "password");
   });
 }
 $("login-form").addEventListener("submit", () => {

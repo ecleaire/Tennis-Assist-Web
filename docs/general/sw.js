@@ -1,10 +1,10 @@
-const CACHE_NAME = "tennis-assist-general-7cbac8eaf31f";
+const CACHE_NAME = "tennis-assist-general-98fa0c22d65a";
 const CORE = [
   "./",
   "./index.html",
   "./assets/DSEG7Modern-Bold-B_JOyP8w.woff2",
-  "./assets/index-Dd_Qogs4.css",
-  "./assets/index-Dg0pgqXp.js",
+  "./assets/index-Cswsqb3A.js",
+  "./assets/index-ouIr3okB.css",
   "./assets/playfield-BvIRyTeo.jpg",
   "./favicon.svg",
   "./manifest.webmanifest"
@@ -52,10 +52,14 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
   if (event.request.mode === "navigate") {
     event.respondWith(
-      fetchNavigationWithTimeout(event.request).then((response) => {
-        if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put("./", response.clone()));
+      fetchNavigationWithTimeout(event.request).then(async (response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          await caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        }
         return response;
-      }).catch(async () => (await caches.match("./")) || caches.match("./index.html")),
+      }).catch(async () => (await caches.match(event.request, { ignoreSearch: true })) ||
+        (await caches.match(new URL("index.html", url))) || Response.error()),
     );
     return;
   }
@@ -71,7 +75,10 @@ self.addEventListener("fetch", (event) => {
         path.endsWith(".png") ||
         path.endsWith(".svg")
       );
-      if (shouldRuntimeCache) caches.open(CACHE_NAME).then((cache) => cache.put(event.request, response.clone()));
+      if (shouldRuntimeCache) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+      }
       return response;
     }).catch(() => cached)),
   );
