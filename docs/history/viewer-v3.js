@@ -45,7 +45,7 @@ function chooseGlitchPattern() { return animationSettings.noisePattern === "rand
 function configureGlitchText(element, index) { const strength = animationSettings.noiseStrength / 100; const width = Math.max(1, element.scrollWidth || element.getBoundingClientRect().width); const bandWidth = 50 + strength * 125 + Math.random() * 55; const duration = animationSettings.durationSeconds * 1000; const shift = 0.8 + strength * 6.2; const verticalShift = Math.random() * 2.4 - 1.2; element.classList.add("history-glitch"); element.dataset.pattern = chooseGlitchPattern(); element.style.setProperty("--delay", `${index * animationSettings.lineGap}ms`); element.style.setProperty("--dur", `${duration}ms`); element.style.setProperty("--jitter", `${Math.round(index * animationSettings.lineGap + duration * 0.56)}ms`); element.style.setProperty("--width", `${Math.round(bandWidth)}px`); element.style.setProperty("--alpha", String(0.28 + strength * 0.72)); element.style.setProperty("--gx", `${shift.toFixed(1)}px`); element.style.setProperty("--gxn", `${(-shift).toFixed(1)}px`); element.style.setProperty("--gy", `${verticalShift.toFixed(1)}px`); element.style.setProperty("--gyn", `${(-verticalShift).toFixed(1)}px`); element.style.setProperty("--start", `${Math.round(-bandWidth - 18)}px`); element.style.setProperty("--end", `${Math.round(width + bandWidth + 20)}px`); }
 function playTextGlitch(target, force = false) { if (!target || (!force && !animationSettings.enabled) || !animationSettings.noiseStrength || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; window.clearTimeout(dataGlitchTimer); document.querySelectorAll(".is-glitch-revealing").forEach((element) => element.classList.remove("is-glitch-revealing")); document.querySelectorAll(".history-glitch").forEach((element) => element.classList.remove("history-glitch")); const textElements = [...target.querySelectorAll("h1, h2, h3, .eyebrow, .stat-card span, .stat-card strong, .toolbar strong, .toolbar p, .history-card p, .history-card h3, #history-status, .public-link-card strong, .public-link-card span, .public-qr-card strong, .public-qr-card small")].filter((element) => { const rect = element.getBoundingClientRect(); return !element.closest(".hidden") && element.textContent.trim() && rect.bottom >= 0 && rect.top <= window.innerHeight; }); textElements.forEach((element, index) => configureGlitchText(element, index % 6)); void target.offsetWidth; target.classList.add("is-glitch-revealing"); const totalDuration = animationSettings.durationSeconds * 1000 + Math.min(5, Math.max(0, textElements.length - 1)) * animationSettings.lineGap + 350; dataGlitchTimer = window.setTimeout(() => { target.classList.remove("is-glitch-revealing"); textElements.forEach((element) => element.classList.remove("history-glitch")); }, totalDuration); }
 function schedulePeriodicGlitch() { window.clearInterval(periodicGlitchTimer); periodicGlitchTimer = 0; if (!animationSettings.enabled || !dataModeActive()) return; periodicGlitchTimer = window.setInterval(() => { if (dataModeActive() && document.visibilityState === "visible") playTextGlitch($("viewer")); }, animationSettings.intervalMinutes * 60000); }
-function showPublicPane(name, animate = false) { const loggedInHome = name === "login-panel" && Boolean(session); document.querySelectorAll(".public-pane").forEach((pane) => pane.classList.toggle("hidden", loggedInHome || pane.id !== name)); $("viewer").classList.toggle("hidden", !loggedInHome); document.querySelectorAll(".public-nav button").forEach((button) => button.classList.toggle("active", button.id === `public-${name.replace("public-", "")}-tab`)); if (name === "public-rules") ensureRulePdfLoaded(); const animationTarget = loggedInHome ? $("viewer") : name === "public-links" ? $("public-links") : name === "public-rules" ? document.querySelector("#public-rules .section-heading") : null; if (animate && animationTarget) playTextGlitch(animationTarget); schedulePeriodicGlitch(); }
+function showPublicPane(name, animate = false) { const loggedInHome = name === "login-panel" && Boolean(session?.ready); document.querySelectorAll(".public-pane").forEach((pane) => pane.classList.toggle("hidden", loggedInHome || pane.id !== name)); $("viewer").classList.toggle("hidden", !loggedInHome); document.querySelectorAll(".public-nav button").forEach((button) => button.classList.toggle("active", button.id === `public-${name.replace("public-", "")}-tab`)); if (name === "public-rules") ensureRulePdfLoaded(); const animationTarget = loggedInHome ? $("viewer") : name === "public-links" ? $("public-links") : name === "public-rules" ? document.querySelector("#public-rules .section-heading") : null; if (animate && animationTarget) playTextGlitch(animationTarget); schedulePeriodicGlitch(); }
 function setRulePdfState(state, loadingText, note) { const viewer = $("rule-pdf-viewer"); viewer.classList.remove("is-idle", "is-loading", "is-ready", "is-slow", "is-offline"); viewer.classList.add(state); $("rule-pdf-loading-text").textContent = loadingText; $("rule-pdf-note").textContent = note; }
 function loadRulePdf(source, force = false) { const frame = $("rule-pdf-frame"); if (!source || (!force && frame.dataset.loadedSrc === source)) return; const requestId = ++rulePdfRequestId; window.clearTimeout(rulePdfLoadTimer); window.clearTimeout(rulePdfStartTimer); frame.dataset.loadedSrc = source; const isLocalSource = new URL(source, window.location.href).origin === window.location.origin; if (!navigator.onLine && !isLocalSource) { setRulePdfState("is-offline", "インターネット接続がありません", "接続が戻ると自動的に再読み込みします。"); return; } setRulePdfState("is-loading", "PDFを読み込んでいます", "PDFを読み込んでいます..."); const startLoad = () => { if (requestId !== rulePdfRequestId) return; frame.onload = () => { if (requestId !== rulePdfRequestId || frame.src === "about:blank") return; window.clearTimeout(rulePdfLoadTimer); setRulePdfState("is-ready", "PDFを読み込んでいます", "PDFを表示しています。表示できない場合は別タブで開いてください。"); }; frame.onerror = () => { if (requestId !== rulePdfRequestId) return; window.clearTimeout(rulePdfLoadTimer); setRulePdfState("is-slow", "PDFを表示できません", "再読み込みするか、別タブで開いてください。"); }; frame.src = source; rulePdfLoadTimer = window.setTimeout(() => { if (requestId !== rulePdfRequestId) return; setRulePdfState("is-slow", "PDFの接続を待っています", "読み込みに時間がかかっています。再読み込みするか、別タブで開いてください。"); }, 15000); }; if (force && frame.src !== "about:blank") { frame.src = "about:blank"; rulePdfStartTimer = window.setTimeout(startLoad, 80); } else startLoad(); }
 function ensureRulePdfLoaded() { const frame = $("rule-pdf-frame"); loadRulePdf(frame.dataset.loadedSrc || frame.dataset.src); }
@@ -57,20 +57,113 @@ function dateBounds() { const value = $("period").value; const now = new Date();
 function isUnsent(row) { const status = rowValue(row, "送信状態") || rowValue(row, "sendStatus"); return status === "pending" || status === "failed" || rowValue(row, "未送信") === "TRUE"; }
 function historyCacheKey(account) { return `${historyCacheStorageKey}:${account.sheet || account.url}`; }
 function restoreHistoryCache(account) { try { const cached = JSON.parse(localStorage.getItem(historyCacheKey(account)) || "null"); if (!cached || !Array.isArray(cached.columns) || !Array.isArray(cached.rows)) return false; session.columns = cached.columns; rows = cached.rows; render(); const savedAt = Number(cached.savedAt); $("loaded-at").textContent = Number.isFinite(savedAt) ? `保存データを表示中（${new Date(savedAt).toLocaleString("ja-JP")}）` : "保存データを表示中"; return true; } catch { return false; } }
-function saveHistoryCache() { if (!session || !$("remember-login").checked) return; try { localStorage.setItem(historyCacheKey(session.account), JSON.stringify({ columns: session.columns, rows, savedAt: Date.now() })); } catch { /* 容量不足時は通常表示を継続 */ } }
+function saveHistoryCache() { if (!session?.remember) return; try { localStorage.setItem(historyCacheKey(session.account), JSON.stringify({ columns: session.columns, rows, savedAt: Date.now() })); } catch { /* 容量不足時は通常表示を継続 */ } }
 function showLoggedInView(account, animate = true) { $("account-label").textContent = account.label; $("account-label").classList.remove("hidden"); $("logout").classList.remove("hidden"); $("login-status").textContent = ""; showPublicPane("login-panel"); if (animate) playTextGlitch($("viewer")); }
-function refreshCachedHistoryInBackground() { const activeSession = session; const refresh = async () => { if (session !== activeSession) return; try { await loadHistory(); if (session === activeSession) playTextGlitch($("viewer")); } catch (error) { if (session === activeSession) $("history-status").textContent = `保存データを表示中：${error.message}`; } }; if ("requestIdleCallback" in window) window.requestIdleCallback(refresh, { timeout: 600 }); else window.setTimeout(refresh, 80); }
-async function loadHistory() {
-  const params = new URLSearchParams({ action: "history", api_key: session.apiKey, sheet: "対戦履歴archive" });
-  if (session.account.sheet) params.set("spreadsheet_id", session.account.sheet);
-  const response = await fetch(`${session.account.url}?${params}`);
-  const data = await response.json();
-  if (!response.ok || data.ok === false) throw new Error(data.error || "履歴の読み込みに失敗しました");
-  session.columns = data.csv_columns || [];
-  rows = (data.csv_rows || []).filter((row) => rowValue(row, "記録種別") === "試合結果" || rowValue(row, "記録種別") === "マッチ");
+function readSaved(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || {}; }
+  catch { return {}; }
+}
+
+function clearSavedLogin(account) {
+  try {
+    localStorage.removeItem(loginStorageKey);
+    if (account) localStorage.removeItem(historyCacheKey(account));
+    return true;
+  } catch { return false; }
+}
+
+function stopRequest() {
+  clearTimeout(session?.retryTimer);
+  session?.controller?.abort();
+  session = null;
+  rows = [];
+}
+
+function logout(clear = true) {
+  const account = session?.account;
+  stopRequest();
+  const cleared = !clear || clearSavedLogin(account);
+  $("login-form").reset();
+  $("password").value = $("api-key").value = "";
+  visibilityButtons.forEach(button => setCredentialVisibility(button, false));
+  $("account-label").textContent = "";
+  $("account-label").classList.add("hidden");
+  $("logout").classList.add("hidden");
+  $("loaded-at").textContent = "";
+  $("login-status").textContent = cleared ? "" : "端末の保存情報を削除できませんでした。ブラウザのサイトデータを確認してください。";
   render();
-  $("loaded-at").textContent = `更新 ${new Date().toLocaleString("ja-JP")}`;
-  saveHistoryCache();
+  showPublicPane("login-panel");
+}
+
+function rememberSession(active) {
+  if (!active.remember) return;
+  const { password, apiKey, account } = active;
+  try {
+    localStorage.setItem(loginStorageKey, JSON.stringify({
+      remember: true, password, apiKey, destination: account.url, sheet: account.sheet || ""
+    }));
+    active.persisted = true;
+    saveHistoryCache();
+  } catch {
+    $("loaded-at").textContent += "（自動ログイン情報を保存できませんでした）";
+  }
+}
+
+async function loadHistory() {
+  const active = session;
+  if (!active || active.controller) return;
+  clearTimeout(active.retryTimer);
+  const { account, apiKey } = active;
+  const status = active.ready ? $("history-status") : $("login-status");
+  const controller = new AbortController();
+  active.controller = controller;
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  const params = new URLSearchParams({ action: "history", api_key: apiKey, sheet: "対戦履歴archive" });
+  if (account.sheet) params.set("spreadsheet_id", account.sheet);
+  status.textContent = active.ready ? "最新の履歴を確認中…" : active.auto ? "自動ログイン中…" : "履歴を読み込んでいます…";
+  try {
+    if (!navigator.onLine) throw new Error();
+    const response = await fetch(`${account.url}?${params}`, { signal: controller.signal, cache: "no-store" });
+    const data = await response.json().catch(() => null);
+    if (session !== active || !sessionStillValid()) return;
+    if ([401, 403].includes(response.status) || data?.error === "invalid_api_key") {
+      logout();
+      $("login-status").textContent = "認証できませんでした。管理者パスワードとAPIキーを再入力してください。";
+      return;
+    }
+    if (data?.ok === false && response.ok && data.error !== "lock_busy") {
+      status.textContent = data.error || "履歴を読み込めませんでした。接続設定を確認してください。";
+      if (!active.ready) stopRequest();
+      return;
+    }
+    if (!response.ok || data?.ok !== true || !Array.isArray(data.csv_columns) || !Array.isArray(data.csv_rows)) throw new Error();
+    active.columns = data.csv_columns;
+    rows = data.csv_rows.filter(row => ["試合結果", "マッチ"].includes(rowValue(row, "記録種別")));
+    render();
+    $("loaded-at").textContent = `更新 ${new Date().toLocaleString("ja-JP")}`;
+    active.failures = 0;
+    if (!active.ready) {
+      active.ready = true;
+      showLoggedInView(account);
+      $("password").value = $("api-key").value = "";
+    }
+    rememberSession(active);
+  } catch {
+    if (session !== active) return;
+    const wait = [3, 10, 30][active.failures++];
+    const message = active.ready ? "保存済みの履歴を表示中。" : "";
+    if (!navigator.onLine) {
+      status.textContent = message + "オフラインです。接続が戻ると自動で再試行します。";
+    } else if (wait) {
+      status.textContent = message + `通信できませんでした。${wait}秒後に再試行します。`;
+      active.retryTimer = setTimeout(() => { if (session === active) loadHistory(); }, wait * 1000);
+    } else {
+      status.textContent = message + "通信できませんでした。接続を確認して再試行してください。";
+    }
+  } finally {
+    clearTimeout(timeout);
+    active.controller = null;
+  }
 }
 function render() {
   const bounds = dateBounds();
@@ -184,21 +277,17 @@ function setAnimationControlsDisabled(disabled) { ["glitch-interval-minutes", "g
 function syncAnimationSettingsForm() { $("glitch-enabled").checked = animationSettings.enabled; $("glitch-interval-minutes").value = animationSettings.intervalMinutes; $("glitch-duration-seconds").value = animationSettings.durationSeconds; $("glitch-noise-strength").value = animationSettings.noiseStrength; $("glitch-noise-pattern").value = animationSettings.noisePattern; $("glitch-line-gap").value = animationSettings.lineGap; setAnimationControlsDisabled(!animationSettings.enabled); $("animation-settings-status").textContent = ""; }
 function openAnimationSettings() { syncAnimationSettingsForm(); $("animation-settings-dialog").showModal(); }
 function saveAnimationSettings(event) { event.preventDefault(); animationSettings = animationSettingsFromForm(); localStorage.setItem(animationSettingsStorageKey, JSON.stringify(animationSettings)); schedulePeriodicGlitch(); $("animation-settings-status").textContent = animationSettings.enabled ? `${animationSettings.intervalMinutes}分間隔で保存しました。` : "グリッチ演出を無効にしました。"; window.setTimeout(() => $("animation-settings-dialog").close(), 450); }
-async function login(event) {
-  event.preventDefault();
-  const password = normalizedPassword($("password").value);
+function startLogin(savedLogin = null) {
+  stopRequest();
+  const password = normalizedPassword(savedLogin?.password ?? $("password").value);
   let account = Object.hasOwn(managedAccounts, password) ? managedAccounts[password] : null;
   if (!account) {
     $("login-status").textContent = "管理者パスワードを確認してください。";
     return;
   }
-  function stored(key) {
-    try { return JSON.parse(localStorage.getItem(seasonKey(key))) || {}; }
-    catch { return {}; }
-  }
-  const saved = stored("tennis-assist-admin-v1");
+  const saved = readSaved(seasonKey("tennis-assist-admin-v1"));
   if (season2027) {
-    const admin = stored("tennis-assist-admin-session-v1");
+    const admin = readSaved(seasonKey("tennis-assist-admin-session-v1"));
     const url = text(saved.gasUrl);
     if (!admin.active || admin.adminKey !== password || !saved.gasConnectedAt || saved.gasConnectedUrl !== url ||
         !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url) ||
@@ -208,12 +297,66 @@ async function login(event) {
     }
     account = { label: account.label + "（2027）", url };
   }
-  const apiKey = text($("api-key").value) || text(saved.apiKey) || (password === "shukugawa" ? "GAS" : password);
-  if ($("remember-login").checked) localStorage.setItem(loginStorageKey, JSON.stringify({ remember: true, password, apiKey }));
-  else localStorage.removeItem(loginStorageKey);
-  session = { account, apiKey, columns: [] };
-  const restored = $("remember-login").checked && restoreHistoryCache(account); if (restored) { showLoggedInView(account); refreshCachedHistoryInBackground(); return; } $("login-status").textContent = "履歴を読み込んでいます..."; try { await loadHistory(); showLoggedInView(account); } catch (error) { session = null; $("login-status").textContent = `${error.message}。APIキーを入力して再試行してください。`; } }
-function logout() { session = null; rows = []; $("account-label").classList.add("hidden"); $("logout").classList.add("hidden"); showPublicPane("login-panel"); }
+  const verified = savedLogin?.destination === account.url && savedLogin.sheet === (account.sheet || "");
+  if (savedLogin && !verified && (season2027 || savedLogin.destination)) {
+    clearSavedLogin();
+    $("login-status").textContent = "接続先を確認するため、もう一度ログインしてください。";
+    return;
+  }
+  const apiKey = text(savedLogin?.apiKey ?? $("api-key").value) || text(saved.apiKey) || (password === "shukugawa" ? "GAS" : password);
+  if (!savedLogin) clearSavedLogin(account);
+  session = { account, password, apiKey, columns: [], ready: false, auto: !!savedLogin,
+    remember: $("remember-login").checked, persisted: !!savedLogin, failures: 0 };
+  if (verified && restoreHistoryCache(account)) {
+    session.ready = true;
+    showLoggedInView(account, false);
+  }
+  return loadHistory();
+}
+
+function sessionStillValid() {
+  if (!session) return false;
+  if (session.persisted) {
+    const stored = readSaved(loginStorageKey);
+    if (!stored.remember || stored.password !== session.password || stored.apiKey !== session.apiKey ||
+        (stored.destination && stored.destination !== session.account.url)) {
+      logout(false);
+      return false;
+    }
+  }
+  if (season2027) {
+    const admin = readSaved(seasonKey("tennis-assist-admin-session-v1"));
+    const settings = readSaved(seasonKey("tennis-assist-admin-v1"));
+    if (!admin.active || admin.adminKey !== session.password || !settings.gasConnectedAt ||
+        settings.gasUrl !== session.account.url || settings.gasConnectedUrl !== session.account.url) {
+      logout();
+      return false;
+    }
+  }
+  return true;
+}
+
+function resumeLogin() {
+  if (sessionStillValid() && session.failures && !session.controller && navigator.onLine) loadHistory();
+}
+
+window.addEventListener("online", resumeLogin);
+window.addEventListener("pageshow", event => {
+  if (event.persisted) resumeLogin();
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) resumeLogin();
+});
+window.addEventListener("storage", sessionStillValid);
+$("remember-login").addEventListener("change", () => {
+  if (!$("remember-login").checked) clearSavedLogin();
+});
+$("login-form").addEventListener("input", () => {
+  if (session && !session.ready) {
+    stopRequest();
+    $("login-status").textContent = "";
+  }
+});
 function setCredentialVisibility(button, visible) {
   const field = button.parentElement.querySelector("input");
   field.type = visible ? "text" : "password";
@@ -230,8 +373,17 @@ $("login-form").addEventListener("submit", () => {
   for (const button of visibilityButtons) setCredentialVisibility(button, false);
 });
 
-$("login-form").addEventListener("submit", login); $("login-form").addEventListener("keydown", (event) => { if (event.key !== "Enter" || event.isComposing || event.target.tagName !== "INPUT") return; event.preventDefault(); $("login-form").requestSubmit(); }); $("logout").addEventListener("click", logout); $("refresh").addEventListener("click", async () => { playTextGlitch($("viewer")); try { $("history-status").textContent = "再読み込み中..."; await loadHistory(); } catch (error) { $("history-status").textContent = error.message; } }); ["period", "date-from", "date-to", "stats-team", "team-filter", "result-filter", "kind-filter", "sort-filter"].forEach((id) => $(id).addEventListener("change", () => { render(); if (id === "kind-filter") playTextGlitch($("viewer")); }));
+$("login-form").addEventListener("submit", event => { event.preventDefault(); startLogin(); }); $("login-form").addEventListener("keydown", (event) => { if (event.key !== "Enter" || event.isComposing || event.target.tagName !== "INPUT") return; event.preventDefault(); $("login-form").requestSubmit(); }); $("logout").addEventListener("click", () => logout());
+$("refresh").addEventListener("click", loadHistory);
+["period", "date-from", "date-to", "stats-team", "team-filter", "result-filter", "kind-filter", "sort-filter"].forEach((id) => $(id).addEventListener("change", () => { render(); if (id === "kind-filter") playTextGlitch($("viewer")); }));
 $("public-login-tab").addEventListener("click", () => showPublicPane("login-panel", true)); $("public-links-tab").addEventListener("click", () => showPublicPane("public-links")); $("public-rules-tab").addEventListener("click", () => showPublicPane("public-rules")); $("animation-settings-open").addEventListener("click", openAnimationSettings); $("animation-settings-close").addEventListener("click", () => $("animation-settings-dialog").close()); $("animation-settings-form").addEventListener("submit", saveAnimationSettings); $("glitch-enabled").addEventListener("change", () => setAnimationControlsDisabled(!$("glitch-enabled").checked)); $("glitch-preview").addEventListener("click", () => { const savedSettings = animationSettings; animationSettings = { ...animationSettingsFromForm(), enabled: true }; playTextGlitch($("animation-settings-dialog"), true); animationSettings = savedSettings; }); document.querySelectorAll("[data-rule-pdf-src]").forEach((link) => link.addEventListener("click", (event) => { const source = link.dataset.rulePdfSrc; if (!source) return; event.preventDefault(); currentRulePdfExternalUrl = link.href; loadRulePdf(source); })); $("rule-pdf-reload").addEventListener("click", () => loadRulePdf($("rule-pdf-frame").dataset.loadedSrc || $("rule-pdf-frame").dataset.src, true)); $("rule-pdf-open").addEventListener("click", () => window.open(currentRulePdfExternalUrl, "_blank", "noopener")); $("rule-pdf-fullscreen").addEventListener("click", async () => { try { await $("rule-pdf-viewer").requestFullscreen(); } catch { window.open(currentRulePdfExternalUrl, "_blank", "noopener"); } }); $("rule-search-button").addEventListener("click", () => { const query = $("rule-search").value.trim(); if (query) { currentRulePdfExternalUrl = "https://drive.google.com/file/d/1JMmggxMfSWABUcA5sbM9U3qffb-ZMb2U/view?usp=sharing"; loadRulePdf(`https://drive.google.com/file/d/1JMmggxMfSWABUcA5sbM9U3qffb-ZMb2U/preview#search=${encodeURIComponent(query)}`, true); } }); window.addEventListener("offline", () => { if (!$("rule-pdf-viewer").classList.contains("is-loading")) return; ++rulePdfRequestId; window.clearTimeout(rulePdfLoadTimer); window.clearTimeout(rulePdfStartTimer); setRulePdfState("is-offline", "インターネット接続がありません", "接続が戻ると自動的に再読み込みします。"); }); window.addEventListener("online", () => { if (!$("public-rules").classList.contains("hidden") && $("rule-pdf-viewer").classList.contains("is-offline")) loadRulePdf($("rule-pdf-frame").dataset.loadedSrc || $("rule-pdf-frame").dataset.src, true); }); renderPublicLinks();
 $("public-links-tab").addEventListener("click", () => playTextGlitch($("public-links")));
 $("public-rules-tab").addEventListener("click", () => playTextGlitch(document.querySelector("#public-rules .section-heading")));
-try { const savedLogin = JSON.parse(localStorage.getItem(loginStorageKey) || "null"); if (savedLogin && savedLogin.remember === true) { $("password").value = text(savedLogin.password); $("api-key").value = text(savedLogin.apiKey); $("remember-login").checked = true; login({ preventDefault() {} }); } } catch { localStorage.removeItem(loginStorageKey); }
+function restoreLogin() {
+  const saved = readSaved(loginStorageKey);
+  if (saved.remember === true && typeof saved.password === "string" && typeof saved.apiKey === "string") {
+    $("remember-login").checked = true;
+    startLogin(saved);
+  }
+}
+restoreLogin();

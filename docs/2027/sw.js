@@ -1,4 +1,4 @@
-const CACHE_NAME = "tennis-assist-2027-web-c724685e04fa";
+const CACHE_NAME = "tennis-assist-2027-web-1a65428efe32";
 const CORE = [
   "./",
   "./index.html",
@@ -21,7 +21,7 @@ const OPTIONAL = [
   "./data/team_list_example.csv",
   "./history/index.html",
   "./history/viewer-v2.css",
-  "./history/viewer-v2.js"
+  "./history/viewer-v3.js"
 ];
 
 async function fetchNavigationWithTimeout(request, timeoutMs = 5000) {

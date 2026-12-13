@@ -1,4 +1,4 @@
-const CACHE_NAME = "tennis-assist-web-d1f0886b09e7";
+const CACHE_NAME = "tennis-assist-web-f22f1ac4ef54";
 const CORE = [
   "./",
   "./index.html",
@@ -21,7 +21,7 @@ const OPTIONAL = [
   "./data/team_list_example.csv",
   "./history/index.html",
   "./history/viewer-v2.css",
-  "./history/viewer-v2.js",
+  "./history/viewer-v3.js",
   "./result-demo/app.js",
   "./result-demo/index.html",
   "./result-demo/style.css"
