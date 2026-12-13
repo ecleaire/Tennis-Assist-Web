@@ -50,6 +50,7 @@ function doGet(event) {
   template.viewerToken = event && event.parameter ? normalizeValue_(event.parameter.viewer) : '';
   template.viewerSignature = event && event.parameter ? normalizeValue_(event.parameter.sig) : '';
   var output = template.evaluate().setTitle(template.viewerMode ? APP_TITLE + ' 表示専用' : APP_TITLE);
+  output.addMetaTag('viewport', 'width=device-width, initial-scale=1');
   if (template.viewerMode) output.setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   return output;
 }

@@ -539,7 +539,7 @@
         inputTimer = null;
         var raw = String(input.value || '').trim();
         var requested = Number(raw);
-        if (!raw || !Number.isFinite(requested)) {
+        if (!raw || !Number.isInteger(requested)) {
           input.value = lastCommitted;
           return;
         }
@@ -570,6 +570,20 @@
         });
       }
       label.appendChild(input);
+      if (deferLiveCommit && (labelText === 'トーナメント参加チーム数' || labelText === 'トーナメント総進出数' || labelText === 'シード枠数')) {
+        var row = document.createElement('div');
+        row.className = 'count-stepper';
+        function stepButton(delta) {
+          var button = createButton(delta < 0 ? '−' : '＋', 'secondary', function() {
+            input.value = lastCommitted + delta;
+            commitValue();
+          }, input.disabled || lastCommitted + delta < minimum || lastCommitted + delta > maximum);
+          button.setAttribute('aria-label', labelText + (delta < 0 ? 'を減らす' : 'を増やす'));
+          return button;
+        }
+        row.append(stepButton(-1), label, stepButton(1));
+        return row;
+      }
       return label;
     }
 
@@ -1842,7 +1856,7 @@
       container.appendChild(createSectionHeading('リンク', viewerMode ? '公式サイト・大会資料と、現在表示している大会専用ページの共有情報です。' : '公式サイト・大会資料・公開URLをまとめています。リンクは新しいタブで開きます。', []));
       var version = document.createElement('p');
       version.className = 'links-app-version';
-      version.textContent = (viewerMode ? '大会情報・進行状況 general版' : '大会編成・進行管理') + ' アプリバージョン v3.7.7';
+      version.textContent = (viewerMode ? '大会情報・進行状況 general版' : '大会編成・進行管理') + ' アプリバージョン v3.7.8';
       container.appendChild(version);
       var grid = document.createElement('div');
       grid.className = 'links-grid';

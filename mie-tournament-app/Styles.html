@@ -1170,6 +1170,14 @@
     }
     html.is-display-fullscreen,
     html.is-display-fullscreen body { overflow: hidden; }
+    .count-stepper { display:grid; grid-template-columns:48px minmax(0,1fr) 48px; align-items:end; gap:8px; width:100%; }
+    .count-stepper label { display:grid; min-width:0; gap:5px; text-align:center; }
+    .count-stepper input[type="number"], .count-stepper button { min-width:0; min-height:48px; font-size:20px; text-align:center; padding:6px; }
+    @media (max-width:820px), (pointer:coarse) {
+      #tournamentView :is(input,select) { min-width:0; max-width:100%; font-size:16px; }
+      #tournamentView summary { min-height:44px; padding-block:12px; }
+      body.is-editing:has(input:focus) .save-bar { position:static; }
+    }
     @media (max-width: 720px) {
       .tournament-options { grid-template-columns: 1fr; }
       .bracket-view-options { grid-template-columns: 1fr; }
