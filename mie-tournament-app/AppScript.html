@@ -6,6 +6,7 @@
     var viewerSignature = '';
     var activeView = 'groups';
     var isDirty = false;
+    var draftWriteFailed = false;
     var editModeActive = false;
     var refreshInFlight = false;
     var versionCheckInFlight = false;
@@ -206,7 +207,7 @@
     }
 
     async function loadState(options) {
-      options = options && options.silent ? options : { silent: false };
+      options = options || {};
       if (refreshInFlight) return;
       if (options.silent && (isEditing() || isDirty || document.hidden || !shouldRealtimeRefresh())) return;
       refreshInFlight = true;
@@ -223,6 +224,10 @@
         }
         setCompetitionState(response);
         lastStateSignature = nextSignature;
+        if (options.discardDraft) {
+          teamListDirty = false;
+          clearDraftCache();
+        }
         if (!options.silent) isDirty = false;
         if (!options.silent || hasChanged) {
           render();
@@ -249,10 +254,7 @@
 
     function reloadFromServer() {
       if (isDirty && !confirm('端末に一時保存した未確定の変更を破棄して、保存済みデータを再読込しますか？')) return;
-      clearDraftCache();
-      isDirty = false;
-      teamListDirty = false;
-      loadState();
+      return loadState({ discardDraft: true });
     }
 
     function createStateSignature(state) {
@@ -494,6 +496,7 @@
         markDirty();
       }));
       settings.appendChild(createNumberSetting('トーナメント総進出数', appState.tournamentParticipantCount, 2, 64, function(value) {
+        if (!confirmTournamentRebuild(value)) return false;
         normalizeTournamentParticipantDraft(value);
         rebuildTournamentScheduleFromParticipants();
         markTournamentDraftChanged();
@@ -546,8 +549,9 @@
         var normalized = Math.min(maximum, Math.max(minimum, requested));
         input.value = normalized;
         if (normalized === lastCommitted) return;
+        var previous = lastCommitted;
         lastCommitted = normalized;
-        onChange(normalized);
+        if (onChange(normalized) === false) input.value = lastCommitted = previous;
       }
       input.addEventListener('change', commitValue);
       input.addEventListener('blur', commitValue);
@@ -1678,6 +1682,18 @@
       return matches;
     }
 
+    function confirmTournamentRebuild(count) {
+      var removed = (appState.tournamentParticipants || []).slice(count).filter(Boolean);
+      var scheduled = (appState.schedule || []).filter(isTournamentScheduleMatch).filter(function(row) {
+        return row.startTime || row.note || row.winner || (row.winnerOverride && row.team1 !== 'BYE' && row.team2 !== 'BYE');
+      });
+      if (!removed.length && !scheduled.length && !(appState.seedSlots || []).length) return true;
+      return confirm('トーナメントを組み直しますか？' +
+        (removed.length ? '\n参加枠から外れるチーム：' + removed.join('、') : '') +
+        '\n時刻・メモ・結果のある試合：' + scheduled.length + '件' +
+        '\n対戦や接続が変わり、入力済みの結果やシード設定が失われる場合があります。');
+    }
+
     function rebuildTournamentScheduleFromParticipants() {
       var previous = {};
       (appState.schedule || []).filter(isTournamentScheduleMatch).forEach(function(match) { previous[match.id] = match; });
@@ -1717,6 +1733,10 @@
           if (selected && appState.tournamentParticipants.some(function(value, participantIndex) { return participantIndex !== index && value === selected; })) {
             select.value = appState.tournamentParticipants[index] || '';
             setStatus('同じチームを複数の参加枠へ設定できません。', 'error');
+            return;
+          }
+          if (!confirmTournamentRebuild(appState.tournamentParticipantCount)) {
+            select.value = appState.tournamentParticipants[index] || '';
             return;
           }
           appState.tournamentParticipants[index] = selected;
@@ -1856,7 +1876,7 @@
       container.appendChild(createSectionHeading('リンク', viewerMode ? '公式サイト・大会資料と、現在表示している大会専用ページの共有情報です。' : '公式サイト・大会資料・公開URLをまとめています。リンクは新しいタブで開きます。', []));
       var version = document.createElement('p');
       version.className = 'links-app-version';
-      version.textContent = (viewerMode ? '大会情報・進行状況 general版' : '大会編成・進行管理') + ' アプリバージョン v3.7.8';
+      version.textContent = (viewerMode ? '大会情報・進行状況 general版' : '大会編成・進行管理') + ' アプリバージョン v3.7.9';
       container.appendChild(version);
       var grid = document.createElement('div');
       grid.className = 'links-grid';
@@ -2019,6 +2039,7 @@
       var options = document.createElement('div');
       options.className = 'tournament-options';
       options.appendChild(createNumberSetting('トーナメント参加チーム数', appState.tournamentParticipantCount, 2, 64, function(value) {
+        if (!confirmTournamentRebuild(value)) return false;
         normalizeTournamentParticipantDraft(value);
         rebuildTournamentScheduleFromParticipants();
         markTournamentDraftChanged();
@@ -2031,6 +2052,10 @@
       thirdCheck.checked = Boolean(appState.thirdPlaceEnabled);
       thirdCheck.disabled = !isEditing();
       thirdCheck.addEventListener('change', function() {
+        if (!confirmTournamentRebuild(appState.tournamentParticipantCount)) {
+          thirdCheck.checked = Boolean(appState.thirdPlaceEnabled);
+          return;
+        }
         appState.thirdPlaceEnabled = thirdCheck.checked;
         rebuildTournamentScheduleFromParticipants();
         markTournamentDraftChanged();
@@ -3402,9 +3427,11 @@
 
     function saveDraftCache() {
       var key = getDraftCacheKey();
+      draftWriteFailed = true;
       if (!key || !appState) return;
       try {
         localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), baseRevision: appState.draftBaseRevision || appState.serverRevision || '', appState: appState, teamListDirty: Boolean(teamListDirty), bracketDisplaySettings: bracketDisplaySettings }));
+        draftWriteFailed = false;
       } catch (error) {
         setStatus('端末の一時保存容量が不足しています。「変更を保存」で確定してください。', 'error');
       }
@@ -3448,7 +3475,12 @@
 
     function clearDraftCache() {
       var key = getDraftCacheKey();
-      if (key) localStorage.removeItem(key);
+      try {
+        if (key) localStorage.removeItem(key);
+        draftWriteFailed = false;
+      } catch (error) {
+        alert('端末の下書きを削除できませんでした。次回ログイン時に古い内容が復元される可能性があります。');
+      }
     }
 
     function cleanupExpiredDraftCaches() {
@@ -3494,10 +3526,7 @@
 
     function clearDraftAndReload() {
       if (!confirm('この端末に一時保存された未確定の変更を削除し、アカウントに保存済みの内容を再読込しますか？')) return;
-      clearDraftCache();
-      isDirty = false;
-      teamListDirty = false;
-      loadState();
+      return loadState({ discardDraft: true });
     }
 
     function isEditing() {
@@ -3505,6 +3534,10 @@
     }
 
     function setStatus(message, type) {
+      if (isDirty && draftWriteFailed) {
+        message = '端末への一時保存に失敗しました。画面を閉じず、通信復帰後に変更を保存してください。' + (type === 'error' ? ' ' + message : '');
+        type = 'error';
+      }
       var element = document.getElementById('statusMessage');
       element.className = 'status-message ' + (type || '');
       element.textContent = message;
